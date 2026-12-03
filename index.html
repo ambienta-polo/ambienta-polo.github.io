@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambienta-Polo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%231f5fbf'/%3E%3Cpath d='M48 15c-12.2 0-22 9.6-22 21.6 0 15.6 22 41.4 22 41.4s22-25.8 22-41.4C70 24.6 60.2 15 48 15z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2a41;--mut:#66768f;--br:#dde3ec;--navy:#0b2a55;--pri:#1f5fbf;--hov:#eef3fb;
+--s0:#fbe9e9;--s0t:#9b2c2c;--s1:#fff4d6;--s1t:#8a5a00;--s2:#e3f4e8;--s2t:#1f6b3a;--s3:#ffe3c2;--s3t:#8a3b00}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1422;--card:#151f35;--tx:#e6ecf8;--mut:#93a3bf;--br:#2a3957;--navy:#08162e;--pri:#5b93ee;--hov:#1b2742;
+--s0:#47232a;--s0t:#ffb4b4;--s1:#463d18;--s1t:#ffe08a;--s2:#1c3b29;--s2t:#9be3ae;--s3:#4a3016;--s3t:#ffc88a}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--pri)}
+header h1{margin:0;font-size:17px;font-weight:600}header small{opacity:.75;font-size:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:9px;display:block}
+.user{font-size:12px;text-align:right;display:flex;gap:10px;align-items:center}.user b{display:block;font-weight:600;font-size:13px}
+.swap{display:inline-block;padding:5px 12px;border:1px solid rgba(255,255,255,.45);border-radius:6px;color:#fff;font-weight:600;font-size:12px;text-decoration:none;background:none;cursor:pointer;font-family:inherit}
+.swap:hover{background:rgba(255,255,255,.14)}
+main{max-width:1240px;margin:0 auto;padding:20px 24px}
+.period{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.period label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+select,input[type=search],input[type=text],input[type=email],input[type=date],input[type=number],textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:6px;padding:7px 10px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--br);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--tx);padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;border-right:1px solid var(--br)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--br);border-radius:8px;padding:12px 16px;cursor:pointer;border-left:4px solid var(--br)}
+.kpi:hover{background:var(--hov)}.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{color:var(--mut);font-size:12px}
+.kpi.k0{border-left-color:#c0392b}.kpi.k1{border-left-color:#d49a00}.kpi.k2{border-left-color:#2e8b57}.kpi.kt{border-left-color:var(--pri)}.kpi.kp{border-left-color:#e07b00}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.bar input[type=search]{flex:1;min-width:220px}
+.btn{padding:8px 14px;border:1px solid var(--pri);border-radius:6px;background:var(--pri);color:#fff;cursor:pointer;font:inherit;font-weight:600}
+.btn.sec{background:var(--card);color:var(--tx);border-color:var(--br)}.btn.dan{background:#b3261e;border-color:#b3261e}.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--br);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--br);vertical-align:middle}
+th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;background:var(--bg);position:sticky;top:0}
+tbody tr:hover{background:var(--hov)}td small{display:block;color:var(--mut);font-size:12px}td.c,th.c{text-align:center}
+a{color:var(--pri);text-decoration:none}a.nm{font-weight:600;color:var(--tx);cursor:pointer}a.nm:hover{color:var(--pri);text-decoration:underline}
+input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:var(--pri)}td select{padding:4px 6px}
+.badge{padding:3px 10px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.s0{background:var(--s0);color:var(--s0t)}.s1{background:var(--s1);color:var(--s1t)}.s2{background:var(--s2);color:var(--s2t)}
+.h0{background:var(--s2);color:var(--s2t)}.h1{background:var(--s1);color:var(--s1t)}.h2{background:var(--s3);color:var(--s3t)}.h3{background:var(--s0);color:var(--s0t)}
+.jan{background:var(--card);border:1px solid var(--br);border-left:4px solid var(--pri);border-radius:0;padding:10px 16px;margin-bottom:12px}
+.jan.off{border-left-color:#d49a00;color:var(--mut)}
+.pg{height:6px;background:var(--br);border-radius:3px;margin-top:8px;overflow:hidden}.pg i{display:block;height:100%;background:var(--pri)}
+.empty{padding:32px;text-align:center;color:var(--mut)}
+.pl{max-height:260px;overflow:auto;border:1px solid var(--br);border-radius:6px;margin-top:6px}
+.pl label{display:flex;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--br);cursor:pointer}.pl label span{margin-left:auto;color:var(--mut)}
+.gb{padding:10px 14px;border-bottom:1px solid var(--br);cursor:pointer}.gb:hover{background:var(--hov)}.gb small{display:block;color:var(--mut)}
+.pa{padding:10px 12px;border-bottom:1px solid var(--br)}.pa:last-child{border-bottom:0}
+.pa .t{display:flex;gap:10px;align-items:center;font-weight:600;flex-wrap:wrap}.pa .t span{margin-left:auto;color:var(--mut);font-weight:400;font-size:12px}
+.pa .o{margin-top:4px;font-size:13px;color:var(--mut)}
+dialog{border:1px solid var(--br);border-radius:10px;background:var(--card);color:var(--tx);width:min(560px,94vw);padding:0}
+dialog::backdrop{background:rgba(5,12,28,.55)}
+.dh{padding:16px 22px;border-bottom:1px solid var(--br)}.dh h2{margin:0;font-size:17px}.dh div{color:var(--mut);font-size:13px}
+.db{padding:6px 22px 4px;max-height:70vh;overflow:auto}.df{padding:14px 22px;border-top:1px solid var(--br);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.db label.l{display:block;margin:12px 0 4px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.db select,.db input[type=text],.db input[type=email],.db input[type=date],.db input[type=number],.db textarea{width:100%}.db textarea{min-height:110px;resize:vertical}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0;font-size:13px}.info span{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0}.chk input[type=date]{width:auto;margin-left:auto}
+.note{background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--mut);margin:12px 0}
+.pv{white-space:pre-wrap;background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:10px 12px;font-size:13px}
+.centro{max-width:440px;margin:10vh auto;padding:32px;text-align:center;background:var(--card);border:1px solid var(--br);border-radius:12px}
+.centro .logo{width:72px;height:72px;margin:0 auto 14px}.centro h2{margin:0 0 6px}.centro p{color:var(--mut)}
+.gbtn{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border:1px solid var(--br);border-radius:8px;background:#fff;color:#1f1f1f;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+.gbtn:hover{box-shadow:0 1px 6px rgba(0,0,0,.15)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:6px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:9}#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2a55"/><stop offset="1" stop-color="#1f6fd6"/></linearGradient>
+<symbol id="marca" viewBox="0 0 96 96"><rect width="96" height="96" rx="20" fill="url(#lg)"/><path d="M48 15c-12.2 0-22 9.6-22 21.6 0 15.6 22 41.4 22 41.4s22-25.8 22-41.4C70 24.6 60.2 15 48 15z" fill="#fff"/><path d="M38.5 36.5l7.2 7.2 13-14.2" fill="none" stroke="#1f5fbf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="48" cy="83" rx="14" ry="3.2" fill="#fff" opacity=".35"/></symbol></defs></svg>
+
+<!-- LOGIN -->
+<div id="tLogin" hidden><div class="centro">
+  <svg class="logo"><use href="#marca"/></svg>
+  <h2>Ambienta-Polo</h2><p>Acompanhamento de alunos ingressantes</p>
+  <button class="gbtn" id="entrar"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>Entrar com Google</button>
+  <p class="note" id="loginErro" hidden style="color:var(--s0t);text-align:left"></p>
+  <p style="font-size:12px;margin-top:18px">Use a conta Gmail cadastrada pela coordenação.</p>
+</div></div>
+
+<!-- SEM ACESSO -->
+<div id="tNegado" hidden><div class="centro">
+  <svg class="logo"><use href="#marca"/></svg>
+  <h2>Acesso restrito</h2><p id="negTxt"></p>
+  <button class="btn sec" id="negSair">Sair e entrar com outra conta</button>
+</div></div>
+
+<!-- CARREGANDO -->
+<div id="tCarr"><div class="centro"><svg class="logo"><use href="#marca"/></svg><p>Carregando…</p></div></div>
+
+<!-- SITE -->
+<div id="tApp" hidden>
+<header>
+  <div class="brand"><svg class="logo"><use href="#marca"/></svg><div><h1>Ambienta-Polo</h1><small id="contaNome">Acompanhamento de alunos ingressantes</small></div></div>
+  <div class="user"><div><b id="user">…</b><span id="role"></span></div><a class="swap" id="finL" href="financeiro.html" hidden title="Abrir o Financeiro">Financeiro →</a><button class="swap" id="sair" title="Sair do sistema">Sair</button></div>
+</header>
+<main>
+  <div class="period">
+    <label>Curso</label><div class="seg" id="nivs"></div>
+    <label>Ano</label><select id="ano"></select>
+    <label>Módulo</label><div class="seg" id="mods"></div>
+    <label id="polL" hidden>Polo</label><div class="seg" id="pols" hidden></div>
+    <label id="modL" hidden>Modalidade</label><div class="seg" id="mdls" hidden></div>
+  </div>
+  <div class="jan off" id="jan"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Buscar por nome, RA, curso, telefone ou e-mail">
+    <button class="btn sec" id="gb" title="Procura o aluno em todos os anos, módulos e tipos de curso">Buscar em todos os períodos</button>
+    <select id="fs"><option value="">Todos os status</option><option value="0">Sem contato</option><option value="1">Contatado</option><option value="2">Ambientado</option><option value="P">Pendentes de ambientação</option></select>
+    <select id="fr"><option value="">Qualquer retorno</option><option value="__none">Sem retorno</option><option>Respondeu</option><option>Não atendeu</option><option>Pediu ajuda</option><option>Desistiu</option></select>
+    <select id="so"><option value="">Ordem da lista</option><option value="old">Mais urgentes primeiro</option><option value="nome">Nome (A–Z)</option></select>
+    <button class="btn sec" id="msgb">Mensagem WhatsApp</button>
+    <button class="btn" id="imp">Importar lista</button>
+    <button class="btn sec" id="exp">Exportar</button>
+    <button class="btn sec" id="ref">Atualizar</button><span id="ts" style="color:var(--mut);font-size:12px"></span>
+    <button class="btn sec" id="djb" hidden>Datas do módulo</button>
+    <button class="btn sec" id="eqb" hidden title="Quem pode acessar o site">Equipe</button>
+    <button class="btn sec" id="lim" hidden>Limpar período</button>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Aluno</th><th>Contato</th><th class="c">Contato feito</th><th class="c">Ambientado</th><th>Retorno</th><th>Status</th><th class="c">Prazo do módulo</th><th></th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table><div class="empty" id="empty" hidden></div></div>
+  <p style="text-align:center"><button class="btn sec" id="more" hidden>Mostrar mais</button></p>
+</main>
+</div>
+
+<dialog id="dlg">
+  <div class="dh"><h2 id="fN"></h2><div id="fS"></div></div>
+  <div class="db">
+    <div class="info">
+      <div><span>Telefone</span><b id="fT"></b></div><div><span>E-mail</span><b id="fE"></b></div>
+      <div><span>Entrada na lista</span><b id="fEn"></b></div><div><span>Última atualização</span><b id="fU"></b></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="fC"><label for="fC">Contato realizado</label><input type="date" id="fD"></div>
+    <div class="chk"><input type="checkbox" id="fA"><label for="fA">Aluno ambientado</label></div>
+    <label class="l">Retorno do aluno</label>
+    <select id="fR"><option value="">Sem retorno</option><option>Respondeu</option><option>Não atendeu</option><option>Pediu ajuda</option><option>Desistiu</option></select>
+    <label class="l">Observações</label><textarea id="fO" placeholder="Ex.: liguei às 14h, pediu para retornar amanhã…"></textarea>
+  </div>
+  <div class="df"><button class="btn sec" id="fCopy" style="margin-right:auto" title="Copia a mensagem para colar numa conversa já aberta">Copiar mensagem</button><button class="btn sec" id="fX">Cancelar</button><button class="btn" id="fSave">Salvar ficha</button></div>
+</dialog>
+
+<dialog id="dimp">
+  <div class="dh"><h2>Importar lista de alunos</h2><div>Escolha o arquivo exportado do sistema (.xls, .xlsx, .csv ou .html).</div></div>
+  <div class="db">
+    <label class="l">Tipo de curso (o site reconhece pelo módulo; só ajuste se precisar)</label><select id="iNiv"></select>
+    <label class="l">Arquivo</label><input type="file" id="file" accept=".xls,.xlsx,.csv,.html">
+    <div class="note" id="iInfo">Alunos que já existem no período não são alterados. Só os novos são adicionados.</div>
+    <div id="iPer" hidden>
+      <label class="l">Períodos encontrados (cada um vai para o seu lugar)</label>
+      <div style="display:flex;gap:6px;margin-top:4px"><button class="btn sec" id="iAtual" type="button">Só em andamento</button><button class="btn sec" id="iAll" type="button">Todos</button><button class="btn sec" id="iNone" type="button">Nenhum</button></div>
+      <div class="pl" id="iList"></div>
+    </div>
+    <div id="iMan" hidden>
+      <label class="l">Ano</label><input type="number" id="iAno" min="2000" max="2100">
+      <label class="l">Módulo</label><input type="number" id="iMod" min="1" max="999">
+    </div>
+  </div>
+  <div class="df"><button class="btn sec" id="iX">Cancelar</button><button class="btn" id="iGo" disabled>Importar</button></div>
+</dialog>
+
+<dialog id="dlm">
+  <div class="dh"><h2>Limpar período</h2><div id="lT"></div></div>
+  <div class="db">
+    <div class="note">Os alunos deste período saem da lista (todos os polos). Nada é apagado de verdade: se importar a lista de novo, eles voltam com tudo o que já foi marcado.</div>
+    <label class="l" id="lL"></label><input type="text" id="lC" autocomplete="off">
+  </div>
+  <div class="df"><button class="btn sec" id="lX">Cancelar</button><button class="btn dan" id="lGo" disabled>Limpar</button></div>
+</dialog>
+
+<dialog id="dmsg">
+  <div class="dh"><h2>Mensagem de boas-vindas (WhatsApp)</h2><div>Ao clicar no telefone do aluno, o WhatsApp abre com este texto pronto. Você só confere e envia.</div></div>
+  <div class="db">
+    <label class="l">Seu nome (como o aluno vai ver)</label><input type="text" id="mN" placeholder="Ex.: Alisson">
+    <label class="l">Como você se apresenta</label>
+    <select id="mG"><option value="m">Tutor (seu tutor)</option><option value="f">Tutora (sua tutora)</option></select>
+    <label class="l">Abrir as conversas em</label>
+    <select id="mD"><option value="web">WhatsApp Web (sempre na mesma aba)</option><option value="app">Aplicativo do WhatsApp no computador</option></select>
+    <label class="l">Modelo da mensagem</label><textarea id="mT" style="min-height:150px"></textarea>
+    <div class="note">Campos automáticos: {nome} (primeiro nome do aluno), {nome_completo}, {curso}, {tutor} (o seu nome), {seu_tutor} (“seu tutor” ou “sua tutora”) e {saudacao} (bom dia, boa tarde ou boa noite).</div>
+    <label class="l">Prévia</label><div class="pv" id="mP"></div>
+  </div>
+  <div class="df"><button class="btn sec" id="mR">Restaurar padrão</button><button class="btn sec" id="mX">Cancelar</button><button class="btn" id="mS">Salvar</button></div>
+</dialog>
+
+<dialog id="dj">
+  <div class="dh"><h2>Datas do módulo</h2><div id="jT"></div></div>
+  <div class="db">
+    <div class="note">O prazo de ambientação é contado até o fim do módulo. Informe quando ele começa e quando termina.</div>
+    <label class="l">Início do módulo</label><input type="date" id="jI">
+    <label class="l">Fim do módulo</label><input type="date" id="jF">
+  </div>
+  <div class="df"><button class="btn sec" id="jC">Remover datas</button><button class="btn sec" id="jX">Cancelar</button><button class="btn" id="jS">Salvar</button></div>
+</dialog>
+
+<dialog id="dbusca">
+  <div class="dh"><h2>Busca em todos os períodos</h2><div id="gbT"></div></div>
+  <div class="db"><div class="pl" id="gbL" style="max-height:55vh"></div></div>
+  <div class="df"><button class="btn sec" id="gbX">Fechar</button></div>
+</dialog>
+
+<dialog id="deq">
+  <div class="dh"><h2>Equipe com acesso ao site</h2><div>Quem estiver nesta lista consegue entrar com a conta Google desse e-mail.</div></div>
+  <div class="db">
+    <div class="pl" id="eqL" style="max-height:240px"></div>
+    <label class="l" id="eqTit">Adicionar pessoa</label>
+    <input type="email" id="eqE" placeholder="E-mail da conta Google (Gmail)" autocomplete="off">
+    <label class="l">Nome (aparece na mensagem do WhatsApp)</label><input type="text" id="eqN" placeholder="Ex.: Maria">
+    <div style="display:flex;gap:10px">
+      <div style="flex:1"><label class="l">Tutor ou tutora</label><select id="eqG"><option value="m">Tutor</option><option value="f">Tutora</option></select></div>
+      <div style="flex:1"><label class="l">Área</label><select id="eqA"><option value="">Nenhuma</option><option>EAD</option><option>Híbrido</option></select></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="eqAd"><label for="eqAd">Coordenação (define datas, limpa períodos e edita a equipe)</label></div>
+    <div class="chk"><input type="checkbox" id="eqFin"><label for="eqFin">Acesso ao Financeiro</label></div>
+  </div>
+  <div class="df"><button class="btn sec" id="eqNovo" style="margin-right:auto">Limpar campos</button><button class="btn sec" id="eqX">Fechar</button><button class="btn" id="eqS">Adicionar</button></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+/* ============ CONFIGURAÇÃO ============ */
+const SUPABASE_URL = 'https://qqeapxsvpmpwuvmkobxo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7tHh2CEeG2ZQCd4pBzN_zg_MXOK3ifi';   // chave pública: pode ficar no site
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, detectSessionInUrl: true, flowType: 'pkce'}});
+
+/* ============ ESTADO E AJUDANTES ============ */
+const NIVEIS = [{id:'grad',nome:'Graduação',pref:'',mods:[51,52,53,54]},{id:'pos',nome:'Pós-graduação',pref:'POS',mods:[]},
+                {id:'tec',nome:'Técnico',pref:'TEC',mods:[91,92,93,94]},{id:'prof',nome:'Profissionalizante',pref:'PROF',mods:[71,72,73,74]}];
+const RET = ['Respondeu','Não atendeu','Pediu ajuda','Desistiu'], ST = ['Sem contato','Contatado','Ambientado'], MODAIS = ['EAD','Híbrido'];
+const S = {me:null, conta:null, polos:[], periodos:[], nivel:'grad', ano:new Date().getFullYear(), mod:51, al:[], lim:100, sel:null, sv:0, ult:0, iniciado:false};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const st = a => !a.contato ? 0 : (!a.ambientado ? 1 : 2);
+const fd = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
+const fdh = t => t ? new Date(t).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+const hoje = () => {const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')};
+const nv = id => NIVEIS.find(v => v.id === id) || NIVEIS[0];
+const nomePer = (n, a, m) => (nv(n).pref ? nv(n).pref + '-' : '') + a + '-M' + m;
+const perAtual = () => S.periodos.find(p => p.nivel === S.nivel && p.ano === S.ano && p.modulo === S.mod) || null;
+const pref = k => (S.me && S.me.prefs && S.me.prefs[k] != null) ? S.me.prefs[k] : null;
+const meuNome = () => pref('nome') || (S.me && S.me.nome) || '';
+const meuGen = () => pref('genero') || (S.me && S.me.genero) || 'm';
+const coord = () => !!(S.me && S.me.coordenacao);
+function toast(t) {const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3000)}
+const erro = e => toast('Erro: ' + ((e && (e.message || e.error_description)) || e));
+function tela(id) {['tLogin','tNegado','tCarr','tApp'].forEach(t => $(t).hidden = t !== id)}
+
+/* ============ LOGIN ============ */
+$('entrar').onclick = () => sb.auth.signInWithOAuth({provider: 'google',
+  options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}});
+const sair = async () => {await sb.auth.signOut(); location.replace(location.origin + location.pathname)};
+$('sair').onclick = sair; $('negSair').onclick = sair;
+
+sb.auth.onAuthStateChange((ev, sessao) => {if (sessao && !S.iniciado) iniciar(sessao)});
+(async () => {
+  const {data} = await sb.auth.getSession();
+  if (data.session) {iniciar(data.session); return}
+  tela('tLogin');
+  const u = new URLSearchParams(location.search + '&' + location.hash.slice(1)), err = u.get('error_description');
+  if (err) {   // o login voltou com erro: mostra na tela em vez de ficar em branco
+    $('loginErro').hidden = false;
+    $('loginErro').textContent = 'Não consegui entrar: ' + err + '. Tente de novo; se continuar, avise o Alisson.';
+    history.replaceState(null, '', location.pathname);
+  }
+})();
+
+async function iniciar(sessao) {
+  if (S.iniciado) return; S.iniciado = true;
+  tela('tCarr');
+  const email = String(sessao.user.email || '').toLowerCase();
+  const {data: m, error} = await sb.from('membros').select('*, contas(nome)').eq('email', email).eq('ativo', true).limit(1);
+  if (error || !m || !m.length) {
+    $('negTxt').innerHTML = `O e-mail <b>${esc(email)}</b> não está na equipe deste sistema.<br>Peça para a coordenação incluir você.`;
+    tela('tNegado'); return;
+  }
+  S.me = m[0]; S.conta = S.me.conta_id;
+  $('user').textContent = meuNome() || email; $('role').textContent = coord() ? 'Coordenação' : 'Tutoria';
+  $('contaNome').textContent = (S.me.contas && S.me.contas.nome) || 'Acompanhamento de alunos ingressantes';
+  $('lim').hidden = $('djb').hidden = $('eqb').hidden = !coord();
+  $('finL').hidden = !S.me.financeiro;
+  if (history.replaceState && location.search) history.replaceState(null, '', location.pathname);  // tira o ?code= da barra
+  const [po, pe] = await Promise.all([sb.from('polos').select('*').order('nome'), sb.from('periodos').select('*')]);
+  S.polos = po.data || []; S.periodos = pe.data || [];
+  escolherAtual(); opcoes(); tela('tApp'); render(); carregar();
+  if (!pref('nome')) abrirMsg();
+}
+function escolherAtual() {
+  const t = hoje(), at = S.periodos.find(p => p.inicio && p.inicio <= t && t <= p.fim && p.nivel === 'grad') || S.periodos.find(p => p.inicio && p.inicio <= t && t <= p.fim);
+  if (at) {S.nivel = at.nivel; S.ano = at.ano; S.mod = at.modulo; return}
+  // sem datas: abre o módulo mais recente do ano atual (não o do ano que vem, que ainda tem poucos alunos)
+  const ano = new Date().getFullYear(), gs = S.periodos.filter(p => p.nivel === 'grad').sort((a, b) => b.ano - a.ano || b.modulo - a.modulo);
+  const g = gs.find(p => p.ano <= ano) || gs[0];
+  if (g) {S.ano = g.ano; S.mod = g.modulo}
+}
+
+/* ============ PERÍODO ============ */
+function anosDe(n) {const a = new Set([new Date().getFullYear(), new Date().getFullYear() + 1, S.ano]); S.periodos.forEach(p => {if (p.nivel === n) a.add(p.ano)}); return [...a].sort()}
+function modsDe(n) {const a = new Set(nv(n).mods); S.periodos.forEach(p => {if (p.nivel === n && (n === 'pos' || !nv(n).mods.length)) a.add(p.modulo)}); return [...a].sort((x, y) => x - y)}
+function opcoes() {
+  $('nivs').innerHTML = NIVEIS.map(v => `<button class="${v.id === S.nivel ? 'on' : ''}" data-n="${v.id}">${esc(v.nome)}</button>`).join('');
+  $('ano').innerHTML = anosDe(S.nivel).map(a => `<option>${a}</option>`).join(''); $('ano').value = S.ano;
+  $('iNiv').innerHTML = NIVEIS.map(v => `<option value="${v.id}">${esc(v.nome)}</option>`).join('');
+}
+const stamp = () => {$('ts').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})};
+async function lerTudo(q) {   // o banco entrega no máximo 1000 por vez: busca em partes
+  let out = [], i = 0;
+  for (;;) {const {data, error} = await q().range(i, i + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) return out; i += 1000}
+}
+async function carregar(silencioso) {
+  const p = perAtual();
+  if (!p) {S.al = []; S.lim = 100; render(); return}
+  if (!silencioso) {$('empty').hidden = false; $('empty').textContent = 'Carregando…'}
+  const id = p.id;
+  try {
+    const a = await lerTudo(() => sb.from('v_ambientacao').select('*').eq('periodo_id', id).order('nome'));
+    if (!perAtual() || perAtual().id !== id || S.sv > 0) return;
+    S.al = a; if (!silencioso) S.lim = 100; render(); stamp();
+    if (S.abrirRA) {const x = S.al.find(y => y.ra === S.abrirRA); S.abrirRA = null; if (x) abrirFicha(x)}
+  } catch (e) {$('empty').hidden = false; $('empty').textContent = 'Erro ao carregar: ' + (e.message || e)}
+}
+
+/* ============ FILTROS (polo e modalidade ficam salvos para cada pessoa) ============ */
+const polosLista = () => S.polos.filter(p => S.al.some(a => a.polo_id === p.id));
+const polo = () => {const p = pref('polo'); return polosLista().some(x => x.id === p) ? p : ''};
+const modal = () => {const m = pref('modalidade'); return m == null ? (S.me.area || '') : m};
+const okModal = a => {const m = modal(); return !m || (m === '__vazio' ? !a.modalidade : a.modalidade === m)};
+const base = () => S.al.filter(a => (!polo() || a.polo_id === polo()) && okModal(a));
+async function salvarPref(k, v) {S.me.prefs = Object.assign({}, S.me.prefs, {[k]: v}); const {error} = await sb.rpc('salvar_prefs', {p_conta: S.conta, p: {[k]: v}}); if (error) erro(error)}
+function polosUI() {
+  const ps = polosLista(), show = ps.length > 1; $('polL').hidden = $('pols').hidden = !show; if (!show) return;
+  const n = id => S.al.filter(a => a.polo_id === id).length, sel = polo();
+  $('pols').innerHTML = `<button class="${!sel ? 'on' : ''}" data-p="">Todos (${S.al.length})</button>` + ps.map(p => `<button class="${p.id === sel ? 'on' : ''}" data-p="${p.id}">${esc(p.nome)} (${n(p.id)})</button>`).join('');
+}
+function modaisUI() {
+  $('modL').hidden = $('mdls').hidden = !S.al.length; if (!S.al.length) return;
+  const sel = modal(), sem = S.al.filter(a => !a.modalidade).length, n = p => S.al.filter(a => a.modalidade === p).length;
+  const bt = (p, t, c) => `<button class="${p === sel ? 'on' : ''}" data-p="${p}">${t} (${c})</button>`;
+  $('mdls').innerHTML = bt('', 'Todas', S.al.length) + MODAIS.map(p => bt(p, p, n(p))).join('') + (sem ? bt('__vazio', 'Sem informação', sem) : '');
+}
+function filtrar() {
+  const q = norm($('q').value), fs = $('fs').value, fr = $('fr').value;
+  return base().filter(a => (!q || norm([a.nome, a.ra, a.curso, a.telefone, a.email].join(' ')).includes(q)) &&
+    (fs === '' || (fs === 'P' ? st(a) < 2 : st(a) == fs)) && (fr === '' || (fr === '__none' ? !a.retorno : a.retorno === fr)));
+}
+
+/* ============ PRAZO DO MÓDULO ============ */
+const pd = x => {const [y, m, d] = String(x).split('-').map(Number); return new Date(y, m - 1, d)};
+const hoje0 = () => {const t = new Date(); t.setHours(0, 0, 0, 0); return t};
+const difd = (a, b) => Math.round((a - b) / 864e5);
+const nd = n => n + (n === 1 ? ' dia' : ' dias');
+const J = () => {const p = perAtual(); return p && p.inicio ? {ini: p.inicio, fim: p.fim} : null};
+function dias(a) {const j = J(); if (!j || a.ambientado) return null; return difd(pd(j.fim), hoje0())}
+const hc = d => d <= 2 ? 'h3' : d <= 7 ? 'h2' : d <= 14 ? 'h1' : 'h0';
+function janelaUI() {
+  const j = J(), b = $('jan'), nome = nv(S.nivel).nome;
+  if (!S.mod) {b.className = 'jan off'; b.innerHTML = '<b>' + esc(nome) + ':</b> nenhum módulo ainda. Importe uma lista para criar o primeiro.'; return}
+  if (!j) {b.className = 'jan off'; b.innerHTML = '<b>Datas do módulo não definidas.</b> ' + (coord() ? 'Clique em “Datas do módulo” para informar o início e o fim.' : 'A coordenação precisa informar o início e o fim deste módulo.'); return}
+  const t = hoje0(), i = pd(j.ini), f = pd(j.fim), tot = Math.max(1, difd(f, i) + 1), dec = difd(t, i) + 1;
+  const txt = t < i ? 'Começa em ' + nd(difd(i, t)) : t > f ? 'Encerrado há ' + nd(difd(t, f)) : 'Dia ' + dec + ' de ' + tot + ' · faltam ' + nd(difd(f, t));
+  const pct = Math.min(100, Math.max(0, Math.round(dec * 100 / tot)));
+  b.className = 'jan'; b.innerHTML = `<b>${esc(nome)} · Módulo ${S.mod} · ${S.ano}</b> · ${fd(j.ini)} a ${fd(j.fim)} · ${txt}<div class="pg"><i style="width:${pct}%"></i></div>`;
+}
+
+/* ============ MENSAGEM DE WHATSAPP ============ */
+const MODELO_PADRAO = 'Olá, {nome}! Tudo bem?\n\nMe chamo {tutor} e serei {seu_tutor} no curso de {curso}. Estarei por aqui para te ajudar e auxiliar nessa caminhada.\n\nQualquer dúvida, é só me chamar!';
+const PEQ = ['de','da','do','das','dos','e','em','na','no','nas','nos','para','com','a','o'];
+const tit = s => String(s || '').toLowerCase().replace(/\S+/g, (w, i) => (i > 0 && PEQ.includes(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+const saud = () => {const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'};
+function msg(a, c) {
+  c = c || {nome: meuNome(), modelo: pref('modelo'), genero: meuGen()};
+  const n = tit(a.nome), p = n.split(' ')[0] || n;
+  return (c.modelo || MODELO_PADRAO).split('{nome_completo}').join(n).split('{nome}').join(p).split('{curso}').join(tit(a.curso))
+    .split('{seu_tutor}').join(c.genero === 'f' ? 'sua tutora' : 'seu tutor').split('{tutor}').join(c.nome || '[seu nome]').split('{saudacao}').join(saud());
+}
+const dg = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+const movel = d => /^\d{2}9\d{8}$/.test(d.replace(/^55(?=\d{10,11}$)/, ''));
+const tg = () => pref('destino') === 'app' ? '' : ' target="whatsapp"';
+function wa(t, a) {
+  let d = dg(t); if (!d || !movel(d)) return ''; if (d.length <= 11) d = '55' + d;
+  return (pref('destino') === 'app' ? 'whatsapp://send?' : 'https://web.whatsapp.com/send?') + 'phone=' + d + (a ? '&text=' + encodeURIComponent(msg(a)) : '');
+}
+
+/* ============ TELA ============ */
+function render() {
+  janelaUI(); polosUI(); modaisUI();
+  $('mods').innerHTML = modsDe(S.nivel).map(m => `<button class="${m === S.mod ? 'on' : ''}" data-m="${m}">${m}</button>`).join('');
+  const B = base(), c = [0, 0, 0]; B.forEach(a => c[st(a)]++);
+  const pc = B.length ? Math.round(c[2] * 100 / B.length) : 0;
+  $('kpis').innerHTML = [['kt','Total no período',B.length,''],['kp','Pendentes de ambientação',c[0] + c[1],'P'],['k0','Sem contato',c[0],'0'],['k1','Contatados',c[1],'1'],['k2','Ambientados · ' + pc + '%',c[2],'2']]
+    .map(([k, n, v, f]) => `<div class="kpi ${k}" data-f="${f}"><b>${v}</b><span>${n}</span></div>`).join('');
+  let L = filtrar(); const so = $('so').value;
+  if (so === 'old') L = L.slice().sort((x, y) => {const a = dias(x), b = dias(y); return (a == null ? 1e9 : a) - (b == null ? 1e9 : b) || String(x.entrada || '9999').localeCompare(String(y.entrada || '9999')) || String(x.nome).localeCompare(String(y.nome))});
+  else if (so === 'nome') L = L.slice().sort((x, y) => String(x.nome).localeCompare(String(y.nome)));
+  const mostraPolo = !polo() && polosLista().length > 1;
+  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const s = st(a), w = wa(a.telefone, a), dd = dias(a); return `<tr data-id="${a.id}">
+    <td><a class="nm" data-ficha>${esc(a.nome)}</a><small>RA ${esc(a.ra)} · ${esc(a.curso)}${mostraPolo && a.polo ? ' · ' + esc(a.polo) : ''}${a.modalidade === 'Híbrido' ? ' · Híbrido' : ''}</small></td>
+    <td>${w ? `<a href="${esc(w)}"${tg()} title="Abrir WhatsApp com mensagem pronta">${esc(a.telefone)}</a>` : (a.telefone ? `<span title="Número fixo: sem WhatsApp">${esc(a.telefone)}</span>` : '—')}<small>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ''}</small></td>
+    <td class="c"><input type="checkbox" data-k="contato" ${a.contato ? 'checked' : ''}>${a.contato_em ? `<small>${fd(a.contato_em)}${a.contato_por ? ' · ' + esc(a.contato_por) : ''}</small>` : ''}</td>
+    <td class="c"><input type="checkbox" data-k="ambientado" ${a.ambientado ? 'checked' : ''}></td>
+    <td><select data-k="retorno"><option value="">—</option>${RET.map(r => `<option ${a.retorno === r ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+    <td><span class="badge s${s}">${ST[s]}</span></td>
+    <td class="c">${dd == null ? '—' : `<span class="badge ${hc(dd)}">${dd < 0 ? 'Encerrado' : 'Faltam ' + nd(dd)}</span>`}</td>
+    <td><button class="btn sec" data-ficha>Ficha${a.obs ? ' •' : ''}</button></td></tr>`}).join('');
+  const e = $('empty'); e.hidden = L.length > 0;
+  if (!L.length) e.textContent = S.al.length ? 'Nenhum aluno encontrado com esses filtros.' : (S.mod ? `Nenhum aluno em ${nomePer(S.nivel, S.ano, S.mod)}. Use “Importar lista” para começar.` : `Ainda não há listas de ${nv(S.nivel).nome}. Use “Importar lista” para começar.`);
+  $('more').hidden = L.length <= S.lim; $('more').textContent = `Mostrar mais (${L.length - S.lim} restantes)`;
+}
+async function salvar(a, campos) {
+  Object.assign(a, campos); render(); S.sv++;
+  const {data: r, error} = await sb.rpc('salvar_ingresso', {p_id: a.id, p: campos}); S.sv--;
+  if (error) {erro(error); carregar(true); return}
+  Object.assign(a, {contato: r.contato, contato_em: r.contato_em, contato_por: r.contato_por, ambientado: r.ambientado, retorno: r.retorno, obs: r.obs, atualizado_em: r.atualizado_em, atualizado_por: r.atualizado_por});
+  render(); toast(r.conflito ? `${r.contato_por || 'Outra pessoa'} já registrou o contato deste aluno.` : 'Alteração salva');
+}
+const achar = tr => S.al.find(a => a.id === tr.dataset.id);
+
+/* período */
+$('ano').onchange = () => {S.ano = +$('ano').value; if (!modsDe(S.nivel).includes(S.mod)) S.mod = modsDe(S.nivel)[0] || 0; S.al = []; render(); carregar()};
+$('nivs').onclick = e => {const b = e.target.closest('button'); if (!b) return; S.nivel = b.dataset.n; const m = modsDe(S.nivel); S.mod = m.includes(S.mod) ? S.mod : (m[0] || 0);
+  S.al = []; $('fs').value = ''; $('q').value = ''; opcoes(); render(); carregar()};
+$('mods').onclick = e => {const b = e.target.closest('button'); if (b) {S.mod = +b.dataset.m; S.al = []; render(); carregar()}};
+$('pols').onclick = e => {const b = e.target.closest('button'); if (!b) return; salvarPref('polo', b.dataset.p); S.lim = 100; render()};
+$('mdls').onclick = e => {const b = e.target.closest('button'); if (!b) return; salvarPref('modalidade', b.dataset.p); S.lim = 100; render()};
+$('kpis').onclick = e => {const k = e.target.closest('.kpi'); if (k) {$('fs').value = k.dataset.f; if (k.dataset.f === 'P') $('so').value = 'old'; S.lim = 100; render()}};
+['q','fs','fr','so'].forEach(i => $(i).oninput = () => {if (i === 'fs' && $('fs').value === 'P') $('so').value = 'old'; S.lim = 100; render()});
+$('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => carregar();
+
+/* tabela e ficha */
+$('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (!tr || !k) return; salvar(achar(tr), {[k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value})};
+$('tb').onclick = e => {if (e.target.closest('[data-ficha]')) abrirFicha(achar(e.target.closest('tr')))};
+function abrirFicha(a) {
+  S.sel = a;
+  $('fN').textContent = a.nome; $('fS').textContent = `RA ${a.ra} · ${a.curso}` + (a.polo ? ` · ${a.polo}` : '');
+  $('fT').innerHTML = wa(a.telefone, a) ? `<a href="${esc(wa(a.telefone, a))}"${tg()}>${esc(a.telefone)}</a>` : (esc(a.telefone) || '—');
+  $('fE').textContent = a.email || '—'; $('fEn').textContent = fd(a.entrada);
+  $('fU').textContent = a.atualizado_em ? `${fdh(a.atualizado_em)} · ${a.atualizado_por || ''}` : '—';
+  $('fC').checked = a.contato; $('fD').value = a.contato_em || ''; $('fA').checked = a.ambientado; $('fR').value = a.retorno || ''; $('fO').value = a.obs || '';
+  $('dlg').showModal();
+}
+function copiar(t) {
+  const fim = () => toast('Mensagem copiada. Cole na conversa do WhatsApp.');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fim, () => toast('Não consegui copiar.')); else toast('Não consegui copiar.');
+}
+$('fCopy').onclick = () => copiar(msg(S.sel)); $('fX').onclick = () => $('dlg').close();
+$('fSave').onclick = () => {
+  const a = S.sel, c = $('fC').checked; let d = $('fD').value; if (c && !d) d = hoje();
+  const n = {};
+  if (c !== a.contato) n.contato = c;
+  if (d !== (a.contato_em || '')) n.contato_em = d;
+  if ($('fA').checked !== a.ambientado) n.ambientado = $('fA').checked;
+  if ($('fR').value !== (a.retorno || '')) n.retorno = $('fR').value;
+  if ($('fO').value !== (a.obs || '')) n.obs = $('fO').value;
+  $('dlg').close(); if (Object.keys(n).length) salvar(a, n);
+};
+
+/* ============ IMPORTAR LISTA ============ */
+const val = (r, i) => i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim();
+const escolhe = (a, b) => {a = String(a || '').trim(); b = String(b || '').trim(); return movel(dg(a)) ? a : movel(dg(b)) ? b : (a || b)};
+function lerLinhas(buf) {
+  const u8 = new Uint8Array(buf), bin = (u8[0] === 0x50 && u8[1] === 0x4B) || (u8[0] === 0xD0 && u8[1] === 0xCF);
+  if (!bin) {
+    let txt = new TextDecoder('utf-8').decode(u8); if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(u8);
+    if (/^[\s﻿]*<(!doctype|html|table|meta|head|body)/i.test(txt)) {
+      const doc = new DOMParser().parseFromString(txt, 'text/html');
+      return [...doc.querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+    }
+  }
+  const wb = XLSX.read(u8, {type: 'array'});
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''});
+}
+function nivelDoMod(mod, N) {const f = NIVEIS.find(v => v.mods.includes(mod)); if (f) return f.id; return (N !== 'grad' && !nv(N).mods.length) ? N : ''}
+function analisar(L, N) {
+  const h = (L[0] || []).map(norm), f = fn => h.findIndex(fn);
+  const c = {ra: f(x => x === 'ra' || x === 'r.a.' || x.includes('registro')), nome: f(x => x === 'nome'), curso: f(x => x === 'curso'),
+    ing: f(x => x === 'ingresso'), polo: f(x => x === 'polo'), conc: f(x => x === 'concurso'), cel: f(x => /celular|whats/.test(x)), tel: f(x => /telefone|^fone/.test(x)), mail: f(x => x.includes('mail'))};
+  if (c.nome < 0) c.nome = f(x => x.includes('nome') && !x.includes('candidato'));
+  if (c.curso < 0) c.curso = f(x => x.includes('curso') && !x.includes('concurso'));
+  if (c.ra < 0) throw new Error('Não achei a coluna do RA. Colunas: ' + (L[0] || []).join(', '));
+  const pr = {}, todos = [], pl = {}; let outros = 0;
+  L.slice(1).forEach(r => {
+    const ra = val(r, c.ra); if (!ra) return;
+    const al = {ra, nome: val(r, c.nome), curso: val(r, c.curso), tel: escolhe(val(r, c.cel), val(r, c.tel)), email: val(r, c.mail),
+      polo: val(r, c.polo).replace(/\s+/g, ' '), modalidade: c.conc >= 0 ? (/HIB/i.test(val(r, c.conc)) ? 'Híbrido' : 'EAD') : ''};
+    todos.push(al); if (al.polo) pl[al.polo] = (pl[al.polo] || 0) + 1;
+    if (c.ing >= 0) {
+      const m = /^(\d{4})\s*-\s*(\d{1,3})$/.exec(val(r, c.ing)), n = m ? nivelDoMod(+m[2], N) : '';
+      if (m && n && +m[1] >= 2000) {const k = n + '|' + m[1] + '-' + m[2]; (pr[k] = pr[k] || {nivel: n, ano: +m[1], modulo: +m[2], alunos: [], k}).alunos.push(al)}
+      else outros++;
+    }
+  });
+  return {per: pr, todos, outros, polos: pl};
+}
+function atualizarGo() {const A = S.pend; $('iGo').disabled = !A || ($('iPer').hidden ? !A.todos.length : !$('iList').querySelector('input:checked'))}
+function processar() {
+  if (!S.linhas) return;
+  try {
+    const A = analisar(S.linhas, $('iNiv').value); S.pend = A;
+    const ord = id => NIVEIS.findIndex(v => v.id === id);
+    const ks = Object.keys(A.per).sort((a, b) => {const x = A.per[a], y = A.per[b]; return ord(x.nivel) - ord(y.nivel) || y.ano - x.ano || x.modulo - y.modulo});
+    const t = hoje(), emAnd = k => {const p = A.per[k], q = S.periodos.find(z => z.nivel === p.nivel && z.ano === p.ano && z.modulo === p.modulo); return !!(q && q.inicio && q.inicio <= t && t <= q.fim)};
+    const ativos = ks.filter(emAnd); A.padrao = ativos.length ? ativos : ks.filter(k => A.per[k].ano === new Date().getFullYear());
+    $('iPer').hidden = !ks.length; $('iMan').hidden = !!ks.length;
+    $('iList').innerHTML = ks.map(k => {const p = A.per[k];
+      return `<label><input type="checkbox" data-k="${k}" ${A.padrao.includes(k) ? 'checked' : ''}> ${nv(p.nivel).nome} · ${p.ano} · Módulo ${p.modulo}${emAnd(k) ? ' · em andamento' : ''}<span>${p.alunos.length} alunos</span></label>`}).join('');
+    const pt = Object.entries(A.polos).map(([p, n]) => `${tit(p)}: ${n}`).join(' · ');
+    $('iInfo').innerHTML = `<b>${A.todos.length}</b> alunos lidos.` + (pt ? ` Polos: ${esc(pt)}.` : '') + (ks.length
+      ? ` Achei <b>${ks.length}</b> períodos na coluna Ingresso. Marque os que quer importar.` + (A.outros ? ` ${A.outros} alunos com período fora do padrão serão ignorados.` : '')
+      : ' Não achei o período (coluna Ingresso) nessa lista. Informe o ano e o módulo de destino.');
+    if (!ks.length) {$('iAno').value = S.ano; $('iMod').value = S.mod || ''}
+    const nvs = [...new Set(ks.map(k => A.per[k].nivel))]; if (nvs.length === 1) $('iNiv').value = nvs[0];
+    atualizarGo();
+  } catch (x) {S.pend = null; $('iInfo').textContent = 'Erro: ' + x.message; $('iGo').disabled = true}
+}
+$('imp').onclick = () => {
+  $('file').value = ''; S.pend = null; S.linhas = null; $('iPer').hidden = true; $('iMan').hidden = true; $('iGo').disabled = true;
+  $('iNiv').value = S.nivel; $('iInfo').textContent = 'Alunos que já existem no período não são alterados. Só os novos são adicionados.'; $('dimp').showModal();
+};
+$('iX').onclick = () => $('dimp').close(); $('iNiv').onchange = processar;
+$('file').onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return; $('iInfo').textContent = 'Lendo arquivo…';
+  const rd = new FileReader();
+  rd.onload = () => {try {S.linhas = lerLinhas(rd.result); processar()} catch (x) {S.pend = null; $('iInfo').textContent = 'Não consegui ler o arquivo: ' + x.message; $('iGo').disabled = true}};
+  rd.readAsArrayBuffer(f);
+};
+$('iList').onchange = atualizarGo;
+const marca = fn => {$('iList').querySelectorAll('input').forEach(i => i.checked = fn(S.pend.per[i.dataset.k])); atualizarGo()};
+$('iAll').onclick = () => marca(() => true); $('iNone').onclick = () => marca(() => false); $('iAtual').onclick = () => marca(p => S.pend.padrao.includes(p.k));
+$('iGo').onclick = async () => {
+  const A = S.pend; let grupos;
+  if (!$('iPer').hidden) grupos = [...$('iList').querySelectorAll('input:checked')].map(i => {const p = A.per[i.dataset.k]; return {nivel: p.nivel, ano: p.ano, modulo: p.modulo, alunos: p.alunos}});
+  else {const a = +$('iAno').value, m = +$('iMod').value; if (!(a >= 2000 && a <= 2100) || !(m >= 1)) {toast('Informe o ano e o módulo.'); return}
+    grupos = [{nivel: $('iNiv').value, ano: a, modulo: m, alunos: A.todos}]}
+  const tot = grupos.reduce((n, g) => n + g.alunos.length, 0);
+  if (!grupos.length || !confirm(`Importar ${tot} alunos em ${grupos.length} período(s)?\nQuem já existe não é alterado.`)) return;
+  $('iGo').disabled = true; $('iInfo').textContent = 'Importando… pode levar alguns segundos.';
+  const {data: rs, error} = await sb.rpc('importar_lista', {p_conta: S.conta, p_grupos: grupos});
+  if (error) {$('iGo').disabled = false; $('iInfo').textContent = 'Erro: ' + error.message; return}
+  const n = rs.reduce((x, r) => x + r.novos, 0), i = rs.reduce((x, r) => x + r.ja_existiam, 0);
+  S.periodos = (await sb.from('periodos').select('*')).data || S.periodos;
+  $('dimp').close(); toast(`${n} novos adicionados · ${i} já existiam (${rs.length} período(s))`);
+  S.nivel = grupos[0].nivel; S.ano = grupos[0].ano; S.mod = grupos[0].modulo; opcoes(); S.al = []; render(); carregar();
+};
+
+/* ============ EXPORTAR ============ */
+$('exp').onclick = () => {
+  const rows = filtrar().map(a => ({RA: a.ra, Nome: a.nome, Curso: a.curso, Polo: a.polo || '', Modalidade: a.modalidade || '', Telefone: a.telefone, 'E-mail': a.email,
+    Entrada: fd(a.entrada), Status: ST[st(a)], 'Data do contato': a.contato_em ? fd(a.contato_em) : '', 'Contato por': a.contato_por, Retorno: a.retorno || '',
+    'Dias até o fim do módulo': dias(a) == null ? '' : dias(a), Observações: a.obs}));
+  const nome = nomePer(S.nivel, S.ano, S.mod), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), nome); XLSX.writeFile(wb, `alunos_${nome}.xlsx`);
+};
+
+/* ============ LIMPAR PERÍODO (coordenação) ============ */
+$('lim').onclick = () => {const p = nomePer(S.nivel, S.ano, S.mod); if (!perAtual()) {toast('Este período ainda não tem alunos.'); return}
+  $('lT').textContent = `Período ${p} · ${S.al.length} alunos`; $('lL').textContent = `Digite ${p} para confirmar`; $('lC').value = ''; $('lGo').disabled = true; $('dlm').showModal()};
+$('lC').oninput = () => {$('lGo').disabled = $('lC').value.trim() !== nomePer(S.nivel, S.ano, S.mod)};
+$('lX').onclick = () => $('dlm').close();
+$('lGo').onclick = async () => {
+  $('lGo').disabled = true;
+  const {data: n, error} = await sb.rpc('arquivar_periodo', {p_periodo: perAtual().id, p_confirmacao: $('lC').value.trim()});
+  if (error) {erro(error); $('lGo').disabled = false; return}
+  $('dlm').close(); toast(`${n} alunos tirados da lista. Para trazer de volta, importe a lista de novo.`); S.al = []; render(); carregar();
+};
+
+/* ============ MENSAGEM ============ */
+function cfgForm() {return {nome: $('mN').value.trim(), modelo: $('mT').value, genero: $('mG').value}}
+function previa() {$('mP').textContent = msg(S.al[0] || {nome: 'MARIA DA SILVA', curso: 'ADMINISTRAÇÃO'}, cfgForm())}
+function abrirMsg() {$('mN').value = meuNome(); $('mD').value = pref('destino') || 'web'; $('mG').value = meuGen(); $('mT').value = pref('modelo') || MODELO_PADRAO; previa(); $('dmsg').showModal()}
+$('msgb').onclick = abrirMsg; $('mN').oninput = $('mT').oninput = previa; $('mG').onchange = previa;
+$('mX').onclick = () => $('dmsg').close(); $('mR').onclick = () => {$('mT').value = MODELO_PADRAO; previa()};
+$('mS').onclick = async () => {
+  const c = cfgForm(); if (!c.nome) {toast('Informe seu nome.'); return}
+  const p = {nome: c.nome, modelo: c.modelo, genero: c.genero, destino: $('mD').value};
+  const {error} = await sb.rpc('salvar_prefs', {p_conta: S.conta, p}); if (error) {erro(error); return}
+  S.me.prefs = Object.assign({}, S.me.prefs, p); $('user').textContent = meuNome(); $('dmsg').close(); render(); toast('Mensagem salva');
+};
+
+/* ============ BUSCA EM TODOS OS PERÍODOS ============ */
+async function buscaGlobal() {
+  const t = $('q').value.trim().replace(/[,()*%]/g, ' ').trim();
+  if (t.length < 3) {toast('Digite pelo menos 3 letras ou números.'); return}
+  toast('Buscando em todos os períodos…');
+  const d = t.replace(/\D/g, ''), campos = ['nome', 'ra', 'curso', 'email'].map(c => `${c}.ilike.*${t}*`);
+  if (d.length >= 4) campos.push(`telefone.ilike.*${d}*`);
+  const {data, error} = await sb.from('v_ambientacao').select('id,ra,nome,curso,nivel,ano,modulo,polo,modalidade,contato,ambientado').or(campos.join(',')).order('ano', {ascending: false}).limit(150);
+  if (error) {erro(error); return}
+  if (!data.length) {toast('Nenhum aluno encontrado em nenhum período.'); return}
+  $('gbT').textContent = data.length + (data.length >= 150 ? '+ resultados (refine a busca)' : ' resultado(s)') + ' para “' + t + '”';
+  $('gbL').innerHTML = data.map((x, i) => {const s = x.ambientado ? 2 : x.contato ? 1 : 0;
+    return `<div class="gb" data-i="${i}"><b>${esc(x.nome)}</b> <span class="badge s${s}" style="margin-left:6px">${ST[s]}</span><small>RA ${esc(x.ra)} · ${esc(x.curso)}</small>
+      <small>${esc(nv(x.nivel).nome)} · ${x.ano} · Módulo ${x.modulo}${x.polo ? ' · ' + esc(x.polo) : ''}${x.modalidade === 'Híbrido' ? ' · Híbrido' : ''}</small></div>`}).join('');
+  S.achados = data; $('dbusca').showModal();
+}
+$('gb').onclick = buscaGlobal; $('q').onkeydown = e => {if (e.key === 'Enter') buscaGlobal()};
+$('gbX').onclick = () => $('dbusca').close();
+$('gbL').onclick = e => {const d = e.target.closest('.gb'); if (!d) return; const r = S.achados[+d.dataset.i]; $('dbusca').close();
+  S.nivel = r.nivel; S.ano = r.ano; S.mod = r.modulo; S.abrirRA = r.ra; $('fs').value = ''; $('fr').value = ''; $('q').value = ''; opcoes(); S.al = []; render(); carregar()};
+
+/* ============ EQUIPE (coordenação) ============ */
+const emailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+async function eqCarregar() {const {data, error} = await sb.from('membros').select('*').eq('conta_id', S.conta).order('nome'); if (error) {erro(error); return} S.eq = data; eqUI()}
+function eqUI() {
+  const L = S.eq || [], sel = $('eqE').disabled ? $('eqE').value : '';
+  $('eqL').innerHTML = L.length ? L.map((p, i) => `<div class="pa"${p.email === sel ? ' style="background:var(--hov)"' : ''}><div class="t">${esc(p.nome)}${p.coordenacao ? ' <span class="badge s2">Coordenação</span>' : ''}${p.financeiro ? ' <span class="badge s1">Financeiro</span>' : ''}${p.ativo ? '' : ' <span class="badge s0">Desativado</span>'}
+    <span><a href="#" data-ed="${i}">Editar</a>${p.email === S.me.email ? '' : ` · <a href="#" data-rm="${i}" style="color:#b3261e">Remover</a>`}</span></div>
+    <div class="o">${esc(p.email)}${p.area ? ' · ' + esc(p.area) : ''}${p.genero === 'f' ? ' · tutora' : ''}</div></div>`).join('') : '<div class="empty">Ninguém na lista.</div>';
+}
+function eqForm(p) {
+  p = p || {}; $('eqE').value = p.email || ''; $('eqE').disabled = !!p.email; $('eqN').value = p.nome || ''; $('eqG').value = p.genero || 'm'; $('eqA').value = p.area || '';
+  $('eqAd').checked = !!p.coordenacao; $('eqFin').checked = !!p.financeiro;
+  $('eqTit').textContent = p.email ? 'Editando ' + p.email : 'Adicionar pessoa'; $('eqS').textContent = p.email ? 'Salvar alterações' : 'Adicionar'; eqUI();
+}
+$('eqb').onclick = () => {S.eq = null; eqForm(); $('eqL').innerHTML = '<div class="empty">Carregando…</div>'; $('deq').showModal(); eqCarregar()};
+$('eqX').onclick = () => $('deq').close(); $('eqNovo').onclick = () => eqForm();
+$('eqL').onclick = async e => {
+  const a = e.target.closest('a'); if (!a) return; e.preventDefault();
+  if (a.dataset.ed != null) {eqForm(S.eq[+a.dataset.ed]); $('eqN').focus(); return}
+  const p = S.eq[+a.dataset.rm];
+  if (!confirm(`Remover ${p.nome} (${p.email})?\nA pessoa perde o acesso ao site.`)) return;
+  const {error} = await sb.from('membros').delete().eq('id', p.id); if (error) {erro(error); return}
+  toast(p.nome + ' foi removido(a).'); eqForm(); eqCarregar();
+};
+$('eqS').onclick = async () => {
+  const p = {email: $('eqE').value.trim().toLowerCase(), nome: $('eqN').value.trim(), genero: $('eqG').value, area: $('eqA').value || null, coordenacao: $('eqAd').checked, financeiro: $('eqFin').checked};
+  if (!emailOk(p.email)) {toast('Digite um e-mail válido.'); return}
+  if (!p.nome) {toast('Digite o nome da pessoa.'); return}
+  const novo = !$('eqE').disabled;
+  if (novo && (S.eq || []).some(x => x.email === p.email)) {toast('Este e-mail já está na lista. Use “Editar”.'); return}
+  $('eqS').disabled = true;
+  const r = novo ? await sb.from('membros').insert(Object.assign({conta_id: S.conta}, p)) : await sb.from('membros').update(p).eq('conta_id', S.conta).eq('email', p.email);
+  $('eqS').disabled = false; if (r.error) {erro(r.error); return}
+  toast(novo ? p.nome + ' foi adicionado(a). Ela entra com a conta Google desse e-mail.' : 'Alterações salvas.'); eqForm(); eqCarregar();
+};
+
+/* ============ DATAS DO MÓDULO (coordenação) ============ */
+$('djb').onclick = () => {const j = J() || {}; $('jT').textContent = `${nv(S.nivel).nome} · Módulo ${S.mod} · ${S.ano}`; $('jI').value = j.ini || ''; $('jF').value = j.fim || ''; $('dj').showModal()};
+$('jX').onclick = () => $('dj').close(); $('jC').onclick = () => {$('jI').value = ''; $('jF').value = ''};
+$('jS').onclick = async () => {
+  const i = $('jI').value || null, f = $('jF').value || null;
+  if (!i !== !f) {toast('Informe o início e o fim.'); return}
+  if (i && f && i > f) {toast('O início não pode ser depois do fim.'); return}
+  let p = perAtual();
+  if (!p) {const {data, error} = await sb.from('periodos').insert({conta_id: S.conta, nivel: S.nivel, ano: S.ano, modulo: S.mod}).select().single(); if (error) {erro(error); return} S.periodos.push(data); p = data}
+  const {error} = await sb.from('periodos').update({inicio: i, fim: f}).eq('id', p.id); if (error) {erro(error); return}
+  p.inicio = i; p.fim = f; $('dj').close(); render(); toast(i ? 'Datas salvas' : 'Datas removidas');
+};
+
+/* ============ ATUALIZAÇÃO AUTOMÁTICA (vê o que os colegas marcaram) ============ */
+['pointerdown','keydown'].forEach(ev => document.addEventListener(ev, () => {S.ult = Date.now()}, true));
+function auto() {
+  if (document.hidden || !S.me || S.sv > 0 || Date.now() - S.ult < 8000) return;
+  if ([...document.querySelectorAll('dialog')].some(d => d.open)) return;
+  carregar(true);
+}
+setInterval(auto, 45000);
+document.addEventListener('visibilitychange', () => {if (!document.hidden) auto()});
+</script>
+</body>
+</html>

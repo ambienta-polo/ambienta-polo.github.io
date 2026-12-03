@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambienta-Polo · Financeiro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='20' fill='%231f5fbf'/%3E%3Cpath d='M48 15c-12.2 0-22 9.6-22 21.6 0 15.6 22 41.4 22 41.4s22-25.8 22-41.4C70 24.6 60.2 15 48 15z' fill='%23fff'/%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2a41;--mut:#66768f;--br:#dde3ec;--navy:#0b2a55;--pri:#1f5fbf;--hov:#eef3fb;
+--s0:#fbe9e9;--s0t:#9b2c2c;--s1:#fff4d6;--s1t:#8a5a00;--s2:#e3f4e8;--s2t:#1f6b3a;--s3:#ffe3c2;--s3t:#8a3b00}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1422;--card:#151f35;--tx:#e6ecf8;--mut:#93a3bf;--br:#2a3957;--navy:#08162e;--pri:#5b93ee;--hov:#1b2742;
+--s0:#47232a;--s0t:#ffb4b4;--s1:#463d18;--s1t:#ffe08a;--s2:#1c3b29;--s2t:#9be3ae;--s3:#4a3016;--s3t:#ffc88a}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--pri)}
+header h1{margin:0;font-size:17px;font-weight:600}header small{opacity:.75;font-size:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:9px;display:block}
+.user{font-size:12px;text-align:right;display:flex;gap:10px;align-items:center}.user b{display:block;font-weight:600;font-size:13px}
+.swap{display:inline-block;padding:5px 12px;border:1px solid rgba(255,255,255,.45);border-radius:6px;color:#fff;font-weight:600;font-size:12px;text-decoration:none;background:none;cursor:pointer;font-family:inherit}
+.swap:hover{background:rgba(255,255,255,.14)}
+main{max-width:1240px;margin:0 auto;padding:20px 24px}
+.period{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.period label{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+select,input[type=search],input[type=text],input[type=email],input[type=date],input[type=number],textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--br);border-radius:6px;padding:7px 10px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--br);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:transparent;color:var(--tx);padding:8px 14px;cursor:pointer;font:inherit;font-weight:600;border-right:1px solid var(--br)}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--br);border-radius:8px;padding:12px 16px;cursor:pointer;border-left:4px solid var(--br)}
+.kpi:hover{background:var(--hov)}.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{color:var(--mut);font-size:12px}
+.kpi.k0{border-left-color:#c0392b}.kpi.k1{border-left-color:#d49a00}.kpi.k2{border-left-color:#2e8b57}.kpi.kt{border-left-color:var(--pri)}.kpi.kp{border-left-color:#e07b00}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.bar input[type=search]{flex:1;min-width:220px}
+.btn{padding:8px 14px;border:1px solid var(--pri);border-radius:6px;background:var(--pri);color:#fff;cursor:pointer;font:inherit;font-weight:600}
+.btn.sec{background:var(--card);color:var(--tx);border-color:var(--br)}.btn.dan{background:#b3261e;border-color:#b3261e}.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--br);border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--br);vertical-align:middle}
+th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;background:var(--bg);position:sticky;top:0}
+tbody tr:hover{background:var(--hov)}td small{display:block;color:var(--mut);font-size:12px}td.c,th.c{text-align:center}
+a{color:var(--pri);text-decoration:none}a.nm{font-weight:600;color:var(--tx);cursor:pointer}a.nm:hover{color:var(--pri);text-decoration:underline}
+input[type=checkbox]{width:17px;height:17px;cursor:pointer;accent-color:var(--pri)}td select{padding:4px 6px}
+.badge{padding:3px 10px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.s0{background:var(--s0);color:var(--s0t)}.s1{background:var(--s1);color:var(--s1t)}.s2{background:var(--s2);color:var(--s2t)}
+.h0{background:var(--s2);color:var(--s2t)}.h1{background:var(--s1);color:var(--s1t)}.h2{background:var(--s3);color:var(--s3t)}.h3{background:var(--s0);color:var(--s0t)}
+.jan{background:var(--card);border:1px solid var(--br);border-left:4px solid var(--pri);border-radius:0;padding:10px 16px;margin-bottom:12px}
+.jan.off{border-left-color:#d49a00;color:var(--mut)}
+.pg{height:6px;background:var(--br);border-radius:3px;margin-top:8px;overflow:hidden}.pg i{display:block;height:100%;background:var(--pri)}
+.empty{padding:32px;text-align:center;color:var(--mut)}
+.pl{max-height:260px;overflow:auto;border:1px solid var(--br);border-radius:6px;margin-top:6px}
+.pl label{display:flex;gap:10px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--br);cursor:pointer}.pl label span{margin-left:auto;color:var(--mut)}
+.gb{padding:10px 14px;border-bottom:1px solid var(--br);cursor:pointer}.gb:hover{background:var(--hov)}.gb small{display:block;color:var(--mut)}
+.pa{padding:10px 12px;border-bottom:1px solid var(--br)}.pa:last-child{border-bottom:0}
+.pa .t{display:flex;gap:10px;align-items:center;font-weight:600;flex-wrap:wrap}.pa .t span{margin-left:auto;color:var(--mut);font-weight:400;font-size:12px}
+.pa .o{margin-top:4px;font-size:13px;color:var(--mut)}
+dialog{border:1px solid var(--br);border-radius:10px;background:var(--card);color:var(--tx);width:min(560px,94vw);padding:0}
+dialog::backdrop{background:rgba(5,12,28,.55)}
+.dh{padding:16px 22px;border-bottom:1px solid var(--br)}.dh h2{margin:0;font-size:17px}.dh div{color:var(--mut);font-size:13px}
+.db{padding:6px 22px 4px;max-height:70vh;overflow:auto}.df{padding:14px 22px;border-top:1px solid var(--br);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.db label.l{display:block;margin:12px 0 4px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.db select,.db input[type=text],.db input[type=email],.db input[type=date],.db input[type=number],.db textarea{width:100%}.db textarea{min-height:110px;resize:vertical}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0;font-size:13px}.info span{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.chk{display:flex;align-items:center;gap:10px;margin:8px 0}.chk input[type=date]{width:auto;margin-left:auto}
+.note{background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--mut);margin:12px 0}
+.pv{white-space:pre-wrap;background:var(--bg);border:1px solid var(--br);border-radius:6px;padding:10px 12px;font-size:13px}
+.centro{max-width:440px;margin:10vh auto;padding:32px;text-align:center;background:var(--card);border:1px solid var(--br);border-radius:12px}
+.centro .logo{width:72px;height:72px;margin:0 auto 14px}.centro h2{margin:0 0 6px}.centro p{color:var(--mut)}
+.gbtn{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border:1px solid var(--br);border-radius:8px;background:#fff;color:#1f1f1f;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+.gbtn:hover{box-shadow:0 1px 6px rgba(0,0,0,.15)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:6px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:9}#toast.on{opacity:1}
+</style>
+<style>
+main{max-width:1320px}table{min-width:1080px}
+.seg{margin-bottom:12px}
+.ra{cursor:pointer;border-bottom:1px dashed var(--mut)}.ra:hover{color:var(--pri);border-color:var(--pri)}
+.pt{min-width:0;font-size:13px}.pt th,.pt td{padding:6px 8px}
+.sec2{margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--br);font-weight:700;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:120px}.row .btn{flex:0 0 auto}
+.hist{background:var(--bg);border:1px solid var(--br);border-radius:6px;max-height:200px;overflow:auto;font-size:13px}
+.hist div{padding:7px 10px;border-bottom:1px solid var(--br)}.hist div:last-child{border-bottom:0}.hist b{font-weight:600;color:var(--mut);font-size:12px;display:block}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.big .kpi{cursor:default}.big .kpi b{font-size:28px}
+.kpi.r{border-left-color:#c0392b}.kpi.o{border-left-color:#e07b00}.kpi.g{border-left-color:#2e8b57}.kpi.n{border-left-color:var(--pri)}
+.kpis .kpi{cursor:default}
+.s3{background:var(--s3);color:var(--s3t)}
+#dlg,#dsem{width:min(640px,96vw)}#dsem{width:min(820px,96vw)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2a55"/><stop offset="1" stop-color="#1f6fd6"/></linearGradient>
+<symbol id="marca" viewBox="0 0 96 96"><rect width="96" height="96" rx="20" fill="url(#lg)"/><path d="M48 15c-12.2 0-22 9.6-22 21.6 0 15.6 22 41.4 22 41.4s22-25.8 22-41.4C70 24.6 60.2 15 48 15z" fill="#fff"/><path d="M38.5 36.5l7.2 7.2 13-14.2" fill="none" stroke="#1f5fbf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="48" cy="83" rx="14" ry="3.2" fill="#fff" opacity=".35"/></symbol></defs></svg>
+
+<div id="tLogin" hidden><div class="centro"><svg class="logo"><use href="#marca"/></svg><h2>Ambienta-Polo · Financeiro</h2>
+  <p>Você precisa entrar pelo site principal.</p><a class="btn" href="./">Ir para o login</a></div></div>
+<div id="tNegado" hidden><div class="centro"><svg class="logo"><use href="#marca"/></svg><h2>Acesso restrito</h2><p id="negTxt"></p><a class="btn sec" href="./">Voltar para a Ambientação</a></div></div>
+<div id="tCarr"><div class="centro"><svg class="logo"><use href="#marca"/></svg><p>Carregando…</p></div></div>
+
+<div id="tApp" hidden>
+<header>
+  <div class="brand"><svg class="logo"><use href="#marca"/></svg><div><h1>Ambienta-Polo · Financeiro</h1><small>Acesso restrito · dados confidenciais</small></div></div>
+  <div class="user"><div><b id="user">…</b><span>Financeiro</span></div><a class="swap" href="./" title="Abrir a Ambientação">← Ambientação</a><button class="swap" id="sair">Sair</button></div>
+</header>
+<main>
+  <div class="seg" id="vis"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Buscar por nome, RA, curso, telefone ou e-mail">
+    <select id="fsit"><option value="Ativo">Só ativos</option><option value="">Todas as situações</option><option>Cancelado</option><option>Evadido</option><option value="Concluido">Concluído</option></select>
+    <select id="fpol"><option value="">Todos os polos</option></select>
+    <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
+    <select id="fmes" title="Mês da parcela em aberto"><option value="">Todos os meses</option></select>
+    <select id="fjan" title="Parcelas dos últimos X meses, contando o mês atual como o primeiro"><option value="">Todo o período</option><option value="1">Só o mês atual</option><option value="2">Últimos 2 meses</option><option value="3">Últimos 3 meses</option><option value="4">Últimos 4 meses</option><option value="5">Últimos 5 meses</option><option value="6">Últimos 6 meses</option><option value="9">Últimos 9 meses</option><option value="12">Últimos 12 meses</option></select>
+    <select id="fqtd" title="Quantidade de parcelas em aberto"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
+    <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option></select>
+    <select id="frel" title="Comparação com o último relatório importado do polo (só aviso, não muda o status)"><option value="">Último relatório: todos</option><option value="fora">Não veio no último relatório</option><option value="ainda">Quitado, mas ainda no relatório</option></select>
+    <select id="so"><option value="atraso">Maior atraso</option><option value="valor">Maior valor</option><option value="retorno">Retorno mais próximo</option><option value="nome">Nome (A–Z)</option></select>
+    <button class="btn" id="semb" style="background:#2e8b57;border-color:#2e8b57">🏆 Semana de cobrança</button>
+    <button class="btn sec" id="msgb">Mensagem WhatsApp</button>
+    <button class="btn" id="imp">Importar relatório</button>
+    <button class="btn sec" id="exp">Exportar</button>
+    <button class="btn sec" id="ref">Atualizar</button><span id="ts" style="color:var(--mut);font-size:12px"></span>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Aluno</th><th>Contato</th><th>Em aberto</th><th class="c">Atraso</th><th>Status</th><th>Retorno</th><th class="c">Contato feito</th><th class="c">Boleto enviado</th><th></th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table><div class="empty" id="empty" hidden></div></div>
+  <p style="text-align:center"><button class="btn sec" id="more" hidden>Mostrar mais</button></p>
+</main>
+</div>
+
+<dialog id="dlg">
+  <div class="dh"><h2 id="fN"></h2><div id="fS"></div></div>
+  <div class="db">
+    <div class="info"><div><span>Telefone</span><b id="fT"></b></div><div><span>E-mail</span><b id="fE"></b></div>
+      <div><span>Valor em aberto</span><b id="fV"></b></div><div><span>Última atualização</span><b id="fU"></b></div></div>
+    <div class="wrap" id="fP" style="margin-bottom:6px"></div>
+    <label class="l">Status</label><select id="fSt"><option>Em aberto</option><option>Promessa</option><option>Quitado</option></select>
+    <label class="l">Combinado: chamar de novo em</label><input type="date" id="fR">
+    <div class="chk"><input type="checkbox" id="fC"><label for="fC">Contato realizado</label><input type="date" id="fD"></div>
+    <div class="chk"><input type="checkbox" id="fB"><label for="fB">Boleto enviado</label><small id="fBi" style="margin-left:auto;color:var(--mut)"></small></div>
+    <label class="l">Observações fixas (ex.: só atende à tarde)</label><textarea id="fO" style="min-height:60px"></textarea>
+    <div class="sec2">Histórico (contatos, boletos, comprovantes)</div>
+    <div class="row"><select id="cM" style="flex:0 0 130px"><option>WhatsApp</option><option>Ligação</option><option>E-mail</option><option>Presencial</option><option>Outro</option></select>
+      <input type="text" id="cT" placeholder="O que foi conversado (ex.: disse que paga dia 10)" maxlength="500"><button class="btn sec" id="cGo">Adicionar</button></div>
+    <div class="hist" id="cH" style="margin-top:8px"></div>
+    <div class="sec2">Comprovante de pagamento <small style="font-weight:400;color:var(--mut)">(registre na hora em que mandar no grupo da liderança)</small></div>
+    <div class="row"><div><label class="l" style="margin-top:4px">Valor pago</label><input type="text" id="pV" inputmode="decimal" placeholder="0,00"></div>
+      <div><label class="l" style="margin-top:4px">Data do pagamento</label><input type="date" id="pD"></div>
+      <div><label class="l" style="margin-top:4px">Enviado no grupo em</label><input type="datetime-local" id="pE"></div></div>
+    <label class="l">Observação do comprovante (opcional)</label><input type="text" id="pO" maxlength="300" placeholder="ex.: pagou 2 parcelas por Pix">
+    <div class="chk"><input type="checkbox" id="pQ"><label for="pQ">Pagou tudo: marcar como <b>Quitado</b></label></div>
+    <div class="row" style="margin-bottom:10px"><button class="btn" id="pGo" style="background:#2e8b57;border-color:#2e8b57">Registrar comprovante</button><small id="pInfo" style="color:var(--mut)"></small></div>
+  </div>
+  <div class="df"><button class="btn sec" id="fCopy" style="margin-right:auto">Copiar mensagem</button>
+    <button class="btn sec" id="fRe" hidden>Voltar para “Em aberto”</button><button class="btn" id="fQ" style="background:#2e8b57;border-color:#2e8b57">Marcar como quitado</button>
+    <button class="btn sec" id="fX">Cancelar</button><button class="btn" id="fSave">Salvar</button></div>
+</dialog>
+
+<dialog id="dimp">
+  <div class="dh"><h2>Importar relatório financeiro</h2><div>Relatório de inadimplentes ou de adimplentes, exportado do sistema.</div></div>
+  <div class="db">
+    <label class="l">Arquivo</label><input type="file" id="file" accept=".xls,.xlsx,.csv,.html">
+    <div class="note" id="iInfo">Escolha o arquivo. O site reconhece sozinho se é de inadimplentes ou de adimplentes.</div>
+    <div id="iPolo" hidden><label class="l">Polo deste relatório</label><select id="iPol"><option value="">Escolha o polo…</option></select><div class="note" id="iAviso" hidden></div></div>
+  </div>
+  <div class="df"><button class="btn sec" id="iX">Cancelar</button><button class="btn" id="iGo" disabled>Importar</button></div>
+</dialog>
+
+<dialog id="dmsg">
+  <div class="dh"><h2>Mensagem de cobrança (WhatsApp)</h2><div>Ao clicar no telefone, o WhatsApp abre com este texto pronto. Você confere e envia.</div></div>
+  <div class="db">
+    <label class="l">Seu nome (como o aluno vai ver)</label><input type="text" id="mN">
+    <label class="l">Abrir as conversas em</label><select id="mD"><option value="web">WhatsApp Web (sempre na mesma aba)</option><option value="app">Aplicativo do WhatsApp no computador</option></select>
+    <label class="l">Modelo da mensagem</label><textarea id="mT" style="min-height:150px"></textarea>
+    <div class="note">Campos: {nome}, {nome_completo}, {curso}, {tutor}, {parcelas}, {valor}, {qtd}, {saudacao}. Mantenha um tom respeitoso e sem ameaças: o Código de Defesa do Consumidor proíbe cobrança que exponha o aluno a constrangimento.</div>
+    <label class="l">Prévia</label><div class="pv" id="mP"></div>
+  </div>
+  <div class="df"><button class="btn sec" id="mR">Restaurar padrão</button><button class="btn sec" id="mX">Cancelar</button><button class="btn" id="mS">Salvar</button></div>
+</dialog>
+
+<dialog id="dsem">
+  <div class="dh"><h2>🏆 Semana de cobrança</h2><div>Todos os polos da conta somados. Tudo que a equipe enviou no grupo da liderança, para conferir e contestar a contagem.</div></div>
+  <div class="db">
+    <div class="row"><div><label class="l">De</label><input type="date" id="sDe"></div><div><label class="l">Até</label><input type="date" id="sAte"></div></div>
+    <div class="big"><div class="kpi g"><b id="sQ">0</b><span>Comprovantes enviados</span></div><div class="kpi n"><b id="sV">R$ 0,00</b><span>Valor total</span></div></div>
+    <div class="sec2">Conferência com a liderança</div>
+    <div class="row"><div><label class="l" style="margin-top:4px">A liderança contou (comprovantes)</label><input type="text" id="sLQ" inputmode="numeric" placeholder="ex.: 6"></div>
+      <div><label class="l" style="margin-top:4px">A liderança contou (valor)</label><input type="text" id="sLV" inputmode="decimal" placeholder="ex.: 1.250,00"></div>
+      <button class="btn sec" id="sSave" style="align-self:flex-end">Salvar</button></div>
+    <div class="note" id="sDif" hidden></div>
+    <div class="row" style="margin:10px 0"><button class="btn" id="sCopy">📋 Copiar lista para o grupo</button><small style="color:var(--mut)">Lista numerada com data, hora, aluno e valor, pronta para colar no WhatsApp e contestar.</small></div>
+    <label class="l">Comprovantes enviados no período</label><div class="wrap" id="sL" style="margin-bottom:10px"></div>
+  </div>
+  <div class="df"><button class="btn sec" id="sExp" style="margin-right:auto">Exportar período</button><button class="btn" id="sX">Fechar</button></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+/* ============ CONFIGURAÇÃO ============ */
+const SUPABASE_URL = 'https://qqeapxsvpmpwuvmkobxo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7tHh2CEeG2ZQCd4pBzN_zg_MXOK3ifi';   // chave pública: pode ficar no site
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, detectSessionInUrl: true, flowType: 'pkce'}});
+
+/* ============ ESTADO E AJUDANTES ============ */
+const S = {me: null, conta: null, polos: [], al: [], comp: [], imports: {}, semana: null, vis: 'cobranca', lim: 100, sel: null, sv: 0, ult: 0, gen: 0};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+const pd = x => {const [y, m, d] = String(x).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d)};
+const hoje0 = () => {const t = new Date(); t.setHours(0, 0, 0, 0); return t};
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const hoje = () => iso(new Date());
+const difd = (a, b) => Math.round((a - b) / 864e5);
+const fd = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
+const fdh = t => t ? new Date(t).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+const brl = n => Number(n || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+const numBR = v => {v = String(v || '').replace(/[R$\s]/g, ''); if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.'); return parseFloat(v) || 0};
+const pref = k => (S.me && S.me.prefs && S.me.prefs[k] != null) ? S.me.prefs[k] : null;
+const meuNome = () => pref('nome') || (S.me && S.me.nome) || '';
+const nomePolo = id => (S.polos.find(p => p.id === id) || {}).nome || '';
+function toast(t) {const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200)}
+const erro = e => toast('Erro: ' + ((e && e.message) || e));
+function tela(id) {['tLogin','tNegado','tCarr','tApp'].forEach(t => $(t).hidden = t !== id)}
+function copiar(t, aviso) {const fim = () => toast(aviso || 'Mensagem copiada. Cole na conversa do WhatsApp.');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fim, () => toast('Não consegui copiar.')); else toast('Não consegui copiar.')}
+async function lerTudo(q) {let out = [], i = 0; for (;;) {const {data, error} = await q().range(i, i + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) return out; i += 1000}}
+
+/* ============ ENTRADA ============ */
+$('sair').onclick = async () => {await sb.auth.signOut(); location.replace('./')};
+(async () => {
+  const {data} = await sb.auth.getSession();
+  if (!data.session) {tela('tLogin'); return}
+  const email = String(data.session.user.email || '').toLowerCase();
+  const {data: m} = await sb.from('membros').select('*, contas(nome)').eq('email', email).eq('ativo', true).limit(1);
+  if (!m || !m.length || !m[0].financeiro) {
+    $('negTxt').innerHTML = `O e-mail <b>${esc(email)}</b> não tem acesso ao Financeiro.<br>Peça para a coordenação liberar na tela “Equipe”.`; tela('tNegado'); return;
+  }
+  S.me = m[0]; S.conta = S.me.conta_id; $('user').textContent = meuNome() || email;
+  S.polos = (await sb.from('polos').select('*').order('nome')).data || [];
+  $('fpol').innerHTML = '<option value="">Todos os polos</option>' + S.polos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  $('iPol').innerHTML = '<option value="">Escolha o polo…</option>' + S.polos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+  tela('tApp'); render();
+  await Promise.all([carregar(), carregarComp(), carregarImports(), carregarSemana()]);
+  if (!pref('nome')) abrirMsg();
+})();
+
+/* ============ REGRAS ============ */
+const emCob = a => a.status === 'Em aberto' || a.status === 'Promessa';
+const chamar = a => emCob(a) && !!a.retorno_em && a.retorno_em <= hoje();
+const dias = a => a.venc_min && a.status !== 'Quitado' ? Math.max(0, difd(hoje0(), pd(a.venc_min))) : null;
+const hc = d => d > 90 ? 's0' : d > 30 ? 's3' : 's1';
+const SB = {'Em aberto': 's0', 'Promessa': 's1', 'Quitado': 's2'};
+const VIS = {cobranca: emCob, hoje: chamar, promessa: a => a.status === 'Promessa', quitado: a => a.status === 'Quitado', todos: () => true};
+const VN = [['cobranca','Em cobrança'],['hoje','Chamar hoje'],['promessa','Promessas'],['quitado','Quitados'],['todos','Todos']];
+/* Avisos do último relatório de cada polo: só informam, quem decide é a equipe. */
+const impDe = a => S.imports[a.polo_id];
+const foraRel = a => {const i = impDe(a); if (!i || !emCob(a) || !a.visto_em || new Date(a.visto_em) >= new Date(i.em)) return false;
+  return !i.ano_ref || parcs(a).some(p => p.split('/')[1] === i.ano_ref)};
+const aindaRel = a => {const i = impDe(a); return !!i && a.status === 'Quitado' && !!a.visto_em && Math.abs(new Date(a.visto_em) - new Date(i.em)) < 2000 && !!a.quitado_em && a.quitado_em < iso(new Date(i.em))};
+
+/* ============ MENSAGEM ============ */
+const MODELO_PADRAO = '{saudacao}, {nome}! Tudo bem?\n\nAqui é {tutor}, da secretaria do polo. Estou entrando em contato porque constam pendências financeiras referentes a {parcelas}. Se você já pagou, pode desconsiderar e me avisar, por favor.\n\nSe precisar de ajuda para regularizar, é só me dizer. Estou à disposição!';
+const PEQ = ['de','da','do','das','dos','e','em','na','no','nas','nos','para','com','a','o'];
+const tit = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\S+/g, (w, i) => (i > 0 && PEQ.includes(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1));
+const saud = () => {const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'};
+const dg = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+const movel = d => /^\d{2}9\d{8}$/.test(d.replace(/^55(?=\d{10,11}$)/, ''));
+const parcs = a => String(a.parcelas || '').split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean);
+function listaParc(a) {const p = parcs(a); if (!p.length) return 'mensalidades em aberto'; if (p.length > 6) return p.slice(0, 5).join(', ') + ' e mais ' + (p.length - 5); return p.length === 1 ? p[0] : p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1]}
+function msg(a, c) {
+  c = c || {nome: meuNome(), modelo: pref('modelo_fin')};
+  const n = tit(a.nome), p = n.split(' ')[0] || n;
+  return (c.modelo || MODELO_PADRAO).split('{nome_completo}').join(n).split('{nome}').join(p).split('{curso}').join(tit(a.curso_codigo))
+    .split('{tutor}').join(c.nome || '[seu nome]').split('{parcelas}').join(listaParc(a)).split('{valor}').join(brl(a.valor))
+    .split('{qtd}').join(String(a.qtd)).split('{saudacao}').join(saud());
+}
+const tg = () => pref('destino') === 'app' ? '' : ' target="whatsapp"';
+function wa(t, a) {let d = dg(t); if (!d || !movel(d)) return ''; if (d.length <= 11) d = '55' + d;
+  return (pref('destino') === 'app' ? 'whatsapp://send?' : 'https://web.whatsapp.com/send?') + 'phone=' + d + (a ? '&text=' + encodeURIComponent(msg(a)) : '')}
+
+/* ============ LISTA ============ */
+const stamp = () => {$('ts').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})};
+async function carregar(silencioso) {
+  if (!silencioso) {$('empty').hidden = false; $('empty').textContent = 'Carregando…'}
+  const g = S.gen;
+  try {
+    const a = await lerTudo(() => sb.from('v_financeiro').select('*').order('nome'));
+    if (S.gen !== g || S.sv > 0) return;   // alguém alterou algo enquanto carregava
+    S.al = a; if (!silencioso) S.lim = 100; render(); stamp();
+  } catch (e) {$('empty').hidden = false; $('empty').textContent = 'Erro ao carregar: ' + (e.message || e)}
+}
+async function carregarImports() {
+  const {data} = await sb.from('importacoes').select('polo_id,ano_ref,em').eq('tipo', 'inadimplentes').order('em', {ascending: false}).limit(50);
+  S.imports = {}; (data || []).forEach(i => {if (i.polo_id && !S.imports[i.polo_id]) S.imports[i.polo_id] = i});
+}
+const janMeses = n => {const s = new Set(), t = new Date(); for (let i = 0; i < n; i++) {const d = new Date(t.getFullYear(), t.getMonth() - i, 1); s.add((d.getMonth() + 1) + '/' + d.getFullYear())} return s};
+function filtrado() {
+  const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, mes = $('fmes').value, qt = $('fqtd').value, bol = $('fbol').value;
+  const jn = +$('fjan').value, J = jn ? janMeses(jn) : null;
+  return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
+    && (!mes || parcs(a).includes(mes)) && (!J || parcs(a).some(p => J.has(p)))
+    && (!qt || (qt === '7+' ? a.qtd >= 7 : a.qtd === +qt)) && (!bol || (bol === '1' ? a.boleto : !a.boleto))
+    && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
+}
+function montarMeses() {
+  const s = new Set(); S.al.forEach(a => parcs(a).forEach(p => {if (/^\d{1,2}\/\d{4}$/.test(p)) s.add(p)}));
+  const v = $('fmes').value, o = [...s].sort((x, y) => {const [a, b] = x.split('/'), [c, d] = y.split('/'); return (b - d) || (a - c)});
+  $('fmes').innerHTML = '<option value="">Todos os meses</option>' + o.map(m => `<option>${m}</option>`).join(''); $('fmes').value = v;
+}
+const semanaAtual = () => {if (S.semana) return S.semana; const t = hoje0(), seg = new Date(t); seg.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const dom = new Date(seg); dom.setDate(seg.getDate() + 6); return {de: iso(seg), ate: iso(dom)}};
+const diaC = c => fdLocal(c.enviado_em);
+const fdLocal = t => t ? iso(new Date(t)) : '';
+const compSemana = () => {const w = semanaAtual(); return S.comp.filter(c => diaC(c) >= w.de && diaC(c) <= w.ate).sort((a, b) => String(a.enviado_em).localeCompare(String(b.enviado_em))).map((c, i) => Object.assign({n: i + 1}, c))};
+function render() {
+  montarMeses();
+  const B = filtrado(), cont = k => B.filter(VIS[k]).length, cob = B.filter(emCob), cs = compSemana();
+  $('vis').innerHTML = VN.map(([k, t]) => `<button class="${k === S.vis ? 'on' : ''}" data-v="${k}">${t} (${cont(k)})</button>`).join('');
+  $('kpis').innerHTML = [['n','Alunos em cobrança',cob.length],['r','Valor em aberto',brl(cob.reduce((s, a) => s + Number(a.valor), 0))],['o','Chamar hoje',cont('hoje')],
+    ['g','Comprovantes na semana',`${cs.length} · ${brl(cs.reduce((s, c) => s + Number(c.valor), 0))}`],['n','Promessas',cont('promessa')],['g','Quitados',cont('quitado')]]
+    .map(([c, n, v]) => `<div class="kpi ${c}"><b>${v}</b><span>${n}</span></div>`).join('');
+  let L = B.filter(VIS[S.vis]); const so = $('so').value, nmc = (x, y) => String(x.nome).localeCompare(String(y.nome));
+  L = L.slice().sort(so === 'valor' ? (x, y) => y.valor - x.valor || nmc(x, y) : so === 'nome' ? nmc : so === 'retorno' ? (x, y) => String(x.retorno_em || '9999').localeCompare(String(y.retorno_em || '9999')) || nmc(x, y)
+    : (x, y) => (dias(y) ?? -1) - (dias(x) ?? -1) || nmc(x, y));
+  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, mudou = a.boleto && a.boleto_parcelas && a.boleto_parcelas !== a.parcelas;
+    return `<tr data-id="${a.aluno_id}">
+    <td><a class="nm" data-ficha>${esc(a.nome)}</a><small>RA <span class="ra" data-copy="${esc(a.ra)}" title="Clique para copiar o RA">${esc(a.ra)}</span> · ${esc(a.tipo)} · ${esc(a.polo || '')}${a.situacao && a.situacao !== 'Ativo' ? ' · ' + esc(a.situacao) : ''}</small></td>
+    <td>${w ? `<a href="${esc(w)}"${tg()}>${esc(a.telefone)}</a>` : (a.telefone ? `<span title="Sem WhatsApp (fixo)">${esc(a.telefone)}</span>` : '—')}<small>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ''}</small></td>
+    <td><b>${brl(a.valor)}</b><small>${a.qtd} parcela(s)</small></td>
+    <td class="c">${d == null ? '—' : `<span class="badge ${hc(d)}">${d} dias</span>`}</td>
+    <td><span class="badge ${SB[a.status] || 's0'}">${esc(a.status)}</span>${foraRel(a) ? '<small title="Não apareceu no último relatório de inadimplentes deste polo. Pode ter pago: confira.">não veio no último relatório</small>' : ''}${aindaRel(a) ? '<small style="color:var(--s0t)" title="Marcado como quitado, mas apareceu no relatório importado depois. Confira.">ainda no relatório</small>' : ''}</td>
+    <td>${ret ? fd(ret) + (emCob(a) && ret <= hoje() ? ` <span class="badge s0">${ret < hoje() ? 'atrasado' : 'hoje'}</span>` : '') : '—'}</td>
+    <td class="c"><input type="checkbox" data-k="contato" ${a.contato ? 'checked' : ''}>${a.contato_em ? `<small>${fd(a.contato_em)}${a.contato_por ? ' · ' + esc(a.contato_por) : ''}</small>` : ''}</td>
+    <td class="c"><input type="checkbox" data-k="boleto" ${a.boleto ? 'checked' : ''}>${a.boleto && a.boleto_em ? `<small>${fdh(a.boleto_em)}${a.boleto_por ? ' · ' + esc(a.boleto_por) : ''}</small>` : ''}${mudou ? '<small><span class="badge s3" title="Há parcelas diferentes das de quando o boleto foi enviado">parcelas mudaram</span></small>' : ''}</td>
+    <td><button class="btn sec" data-ficha>Ficha${a.obs ? ' •' : ''}</button></td></tr>`}).join('');
+  const e = $('empty'); e.hidden = L.length > 0;
+  if (!L.length) e.textContent = S.al.length ? 'Nenhum aluno nesta visão com os filtros escolhidos.' : 'Nenhum aluno ainda. Use “Importar relatório” para começar.';
+  $('more').hidden = L.length <= S.lim; $('more').textContent = `Mostrar mais (${L.length - S.lim} restantes)`;
+}
+async function salvar(a, campos) {
+  S.gen++; Object.assign(a, campos); render(); S.sv++;
+  const {data, error} = await sb.rpc('salvar_financeiro', {p_aluno: a.aluno_id, p: campos}); S.sv--;
+  if (error) {erro(error); carregar(true); return}
+  if (data && data[0]) Object.assign(a, data[0]); render(); toast('Alteração salva');
+}
+const achar = tr => S.al.find(a => a.aluno_id === tr.dataset.id);
+$('vis').onclick = e => {const b = e.target.closest('button'); if (b) {S.vis = b.dataset.v; S.lim = 100; render()}};
+['q','fsit','fpol','ftip','fmes','fjan','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
+$('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp()};
+$('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), {[k]: e.target.checked})};
+document.addEventListener('click', e => {const c = e.target.closest('[data-copy]'); if (c) {e.preventDefault(); e.stopPropagation(); copiar(c.dataset.copy, 'RA ' + c.dataset.copy + ' copiado')}}, true);
+$('tb').onclick = e => {if (e.target.closest('[data-ficha]')) abrirFicha(achar(e.target.closest('tr')))};
+
+/* ============ FICHA ============ */
+const agoraLocal = () => {const t = new Date(); return hoje() + 'T' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0')};
+async function abrirFicha(a) {
+  S.sel = a;
+  $('fN').textContent = a.nome; $('fS').innerHTML = `RA <span class="ra" data-copy="${esc(a.ra)}">${esc(a.ra)}</span> · ${esc(a.curso_codigo)} · ${esc(a.tipo)} · ${esc(a.polo || '')}`;
+  $('fT').innerHTML = wa(a.telefone, a) ? `<a href="${esc(wa(a.telefone, a))}"${tg()}>${esc(a.telefone)}</a>` : (esc(a.telefone) || '—');
+  $('fE').textContent = a.email || '—'; $('fV').textContent = `${brl(a.valor)} · ${a.qtd} parcela(s)`;
+  $('fU').textContent = a.atualizado_em ? `${fdh(a.atualizado_em)} · ${a.atualizado_por || ''}` : '—';
+  $('fSt').value = a.status; $('fR').value = a.retorno_em || ''; $('fC').checked = a.contato; $('fD').value = a.contato_em || ''; $('fO').value = a.obs || '';
+  $('fB').checked = !!a.boleto; $('fBi').textContent = a.boleto && a.boleto_em ? fdh(a.boleto_em) + (a.boleto_por ? ' · ' + a.boleto_por : '') : '';
+  $('fQ').hidden = a.status === 'Quitado'; $('fRe').hidden = a.status !== 'Quitado';
+  $('cT').value = ''; $('pV').value = a.valor ? Number(a.valor).toFixed(2).replace('.', ',') : ''; $('pD').value = hoje(); $('pE').value = agoraLocal(); $('pO').value = ''; $('pQ').checked = a.status !== 'Quitado';
+  const n = S.comp.filter(c => c.aluno_id === a.aluno_id); $('pInfo').textContent = n.length ? `${n.length} comprovante(s) já registrado(s) para este aluno · ${brl(n.reduce((s, c) => s + Number(c.valor), 0))}` : '';
+  $('fP').innerHTML = '<div class="empty">Carregando parcelas…</div>'; $('cH').innerHTML = '<div style="color:var(--mut)">Carregando…</div>';
+  $('dlg').showModal();
+  const [px, hx] = await Promise.all([sb.from('parcelas').select('referencia,ano,valor,vencimento').eq('aluno_id', a.aluno_id).order('vencimento'),
+                                      sb.from('historico').select('*').eq('aluno_id', a.aluno_id).eq('area', 'financeiro').order('em', {ascending: false}).limit(200)]);
+  if (S.sel !== a) return;
+  const P = px.data || [];
+  $('fP').innerHTML = P.length ? `<table class="pt"><thead><tr><th>Parcela</th><th>Valor</th><th>Vencimento</th></tr></thead><tbody>` + P.map(p => `<tr><td>${esc(p.referencia)}</td><td>${brl(p.valor)}</td><td>${fd(p.vencimento)}</td></tr>`).join('') + '</tbody></table>' : '<div class="empty">Sem parcelas informadas.</div>';
+  mostraHist(hx.data || []);
+}
+function mostraHist(H) {
+  $('cH').innerHTML = H.length ? H.map(h => `<div><b>${fdh(h.em)} · ${esc(h.por_nome)}${h.meio ? ' · ' + esc(h.meio) : ''}</b>${esc(h.texto)}</div>`).join('') : '<div style="color:var(--mut)">Nada registrado ainda.</div>';
+}
+async function recarregarHist(a) {const {data} = await sb.from('historico').select('*').eq('aluno_id', a.aluno_id).eq('area', 'financeiro').order('em', {ascending: false}).limit(200); if (S.sel === a) mostraHist(data || [])}
+async function atualizarLinha(a) {const {data} = await sb.from('v_financeiro').select('*').eq('aluno_id', a.aluno_id).limit(1); if (data && data[0]) {S.gen++; Object.assign(a, data[0]); render()}}
+$('cGo').onclick = async () => {
+  const a = S.sel, t = $('cT').value.trim(); if (!t) {toast('Escreva o que foi conversado.'); return}
+  $('cGo').disabled = true; const {error} = await sb.rpc('registrar_contato', {p_aluno: a.aluno_id, p_area: 'financeiro', p_meio: $('cM').value, p_texto: t}); $('cGo').disabled = false;
+  if (error) {erro(error); return}
+  $('cT').value = ''; await atualizarLinha(a); $('fC').checked = true; $('fD').value = a.contato_em || hoje(); recarregarHist(a); toast('Contato registrado');
+};
+$('cT').onkeydown = e => {if (e.key === 'Enter') {e.preventDefault(); $('cGo').click()}};
+$('pGo').onclick = async () => {
+  const a = S.sel, v = numBR($('pV').value), q = $('pQ').checked; if (!(v > 0)) {toast('Informe o valor pago.'); return}
+  if (!confirm(`Registrar comprovante de ${brl(v)} para ${a.nome}?` + (q ? '\nO aluno será marcado como Quitado.' : ''))) return;
+  $('pGo').disabled = true;
+  const env = $('pE').value ? new Date($('pE').value).toISOString() : null;
+  const {error} = await sb.rpc('registrar_comprovante', {p_aluno: a.aluno_id, p_valor: v, p_pago_em: $('pD').value || null, p_quitar: q, p_obs: $('pO').value, p_enviado_em: env});
+  $('pGo').disabled = false; if (error) {erro(error); return}
+  $('dlg').close(); await Promise.all([atualizarLinha(a), carregarComp()]); toast('Comprovante registrado 🏆');
+};
+$('fX').onclick = () => $('dlg').close(); $('fCopy').onclick = () => copiar(msg(S.sel));
+$('fQ').onclick = () => {$('dlg').close(); salvar(S.sel, {status: 'Quitado'})};
+$('fRe').onclick = () => {$('dlg').close(); salvar(S.sel, {status: 'Em aberto'})};
+$('fSave').onclick = () => {
+  const a = S.sel, c = $('fC').checked; let d = $('fD').value, st = $('fSt').value; const r = $('fR').value;
+  if (c && !d) d = hoje(); if (r && r !== (a.retorno_em || '') && st === 'Em aberto') st = 'Promessa';
+  const n = {};
+  if (st !== a.status) n.status = st; if (r !== (a.retorno_em || '')) n.retorno_em = r; if (c !== a.contato) n.contato = c;
+  if ($('fB').checked !== !!a.boleto) n.boleto = $('fB').checked; if (d !== (a.contato_em || '')) n.contato_em = d; if ($('fO').value !== (a.obs || '')) n.obs = $('fO').value;
+  $('dlg').close(); if (Object.keys(n).length) salvar(a, n);
+};
+
+/* ============ SEMANA DE COBRANÇA ============ */
+async function carregarComp() {
+  const {data} = await sb.from('comprovantes').select('*, alunos(nome,ra)').order('enviado_em', {ascending: false}).limit(2000);
+  S.comp = (data || []).map(c => Object.assign(c, {nome: c.alunos ? c.alunos.nome : '', ra: c.alunos ? c.alunos.ra : ''}));
+  render(); if ($('dsem').open) renderSem();
+}
+async function carregarSemana() {const {data} = await sb.from('semanas_cobranca').select('*').order('salvo_em', {ascending: false}).limit(1); S.semana = data && data[0] ? data[0] : null; render()}
+function renderSem() {
+  const w = semanaAtual(), L = compSemana(), tot = L.reduce((s, c) => s + Number(c.valor), 0);
+  $('sQ').textContent = L.length; $('sV').textContent = brl(tot);
+  if (!$('sDe').matches(':focus')) $('sDe').value = w.de; if (!$('sAte').matches(':focus')) $('sAte').value = w.ate;
+  if (!$('sLQ').matches(':focus')) $('sLQ').value = w.lider_qtd == null ? '' : w.lider_qtd;
+  if (!$('sLV').matches(':focus')) $('sLV').value = w.lider_valor == null ? '' : Number(w.lider_valor).toFixed(2).replace('.', ',');
+  const d = $('sDif'), hq = w.lider_qtd != null, hv = w.lider_valor != null;
+  if (!hq && !hv) d.hidden = true; else {
+    const fq = hq ? L.length - w.lider_qtd : 0, fv = hv ? Math.round((tot - w.lider_valor) * 100) / 100 : 0, p = [];
+    if (fq > 0) p.push(`<b>${fq} comprovante(s)</b>`); if (fv > 0) p.push(`<b>${brl(fv)}</b>`); d.hidden = false;
+    if (p.length) {d.innerHTML = `⚠️ Faltam ${p.join(' e ')} na contagem da liderança. Use “Copiar lista para o grupo” para contestar.`; d.style.color = 'var(--s0t)'; d.style.borderColor = 'var(--s0t)'}
+    else {d.innerHTML = '✔ A contagem da liderança bate com a nossa.'; d.style.color = 'var(--s2t)'; d.style.borderColor = 'var(--s2t)'}
+  }
+  $('sL').innerHTML = L.length ? `<table class="pt"><thead><tr><th class="c">Nº</th><th>Enviado no grupo</th><th>Aluno</th><th>Valor</th><th>Lançado por</th><th></th></tr></thead><tbody>` +
+    L.map(c => `<tr><td class="c"><b>${c.n}</b></td><td>${fdh(c.enviado_em)}<small>pago em ${fd(c.pago_em)}</small></td><td>${esc(c.nome)}<small>RA <span class="ra" data-copy="${esc(c.ra)}">${esc(c.ra)}</span> · ${esc(nomePolo(c.polo_id))}${c.obs ? ' · ' + esc(c.obs) : ''}</small></td><td><b>${brl(c.valor)}</b></td><td>${esc(c.registrado_por)}</td><td><button class="btn sec" data-del="${c.id}" title="Apagar (registro errado)">✕</button></td></tr>`).join('') + '</tbody></table>'
+    : '<div class="empty">Nenhum comprovante no período.</div>';
+}
+function textoGrupo() {
+  const w = semanaAtual(), L = compSemana(), tot = L.reduce((s, c) => s + Number(c.valor), 0), nome = String((S.me.contas && S.me.contas.nome) || S.polos.map(p => p.nome).join(' + ')).toUpperCase();
+  return `📊 *${nome} · Semana de cobrança* (${fd(w.de)} a ${fd(w.ate)})\n*Total: ${L.length} comprovante(s) · ${brl(tot)}*\n\n` + L.map(c => `${c.n}. ${fdh(c.enviado_em)} · ${tit(c.nome)} (RA ${c.ra}) · ${brl(c.valor)}`).join('\n');
+}
+$('semb').onclick = () => {renderSem(); $('dsem').showModal(); carregarComp()};
+$('sX').onclick = () => $('dsem').close();
+async function salvaSem() {
+  const de = $('sDe').value, ate = $('sAte').value; if (!de || !ate || de > ate) {toast('Período inválido.'); return}
+  const q = $('sLQ').value.trim(), v = $('sLV').value.trim();
+  const o = {conta_id: S.conta, de, ate, lider_qtd: q === '' ? null : (parseInt(q, 10) || 0), lider_valor: v === '' ? null : numBR(v), salvo_em: new Date().toISOString()};
+  const {data, error} = await sb.from('semanas_cobranca').upsert(o, {onConflict: 'conta_id,de,ate'}).select().single();
+  if (error) {erro(error); return} S.semana = data; renderSem(); render(); toast('Salvo para toda a equipe');
+}
+$('sSave').onclick = salvaSem; $('sDe').onchange = $('sAte').onchange = salvaSem;
+$('sCopy').onclick = () => {if (!compSemana().length) {toast('Nenhum comprovante no período.'); return} copiar(textoGrupo(), 'Lista copiada. Cole no grupo da liderança.')};
+$('sL').onclick = async e => {const b = e.target.closest('[data-del]'); if (!b) return; const c = S.comp.find(x => x.id === b.dataset.del);
+  if (!c || !confirm(`Apagar o comprovante de ${brl(c.valor)} de ${c.nome}?\nUse só se foi registrado por engano.`)) return;
+  const {error} = await sb.rpc('remover_comprovante', {p_id: c.id}); if (error) {erro(error); return} toast('Comprovante apagado'); carregarComp()};
+$('sExp').onclick = () => {const w = semanaAtual();
+  const rows = compSemana().map(c => ({'Nº': c.n, 'Enviado no grupo em': fdh(c.enviado_em), 'Data do pagamento': fd(c.pago_em), RA: c.ra, Nome: c.nome, Polo: nomePolo(c.polo_id), Valor: Number(c.valor), 'Lançado por': c.registrado_por, Observação: c.obs}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Semana'); XLSX.writeFile(wb, 'semana_cobranca_' + w.de + '_a_' + w.ate + '.xlsx')};
+
+/* ============ LEITURA DOS RELATÓRIOS ============ */
+const RAX = /^\d{6,9}-\d$/;
+function lerLinhas(buf) {
+  const u8 = new Uint8Array(buf), bin = (u8[0] === 0x50 && u8[1] === 0x4B) || (u8[0] === 0xD0 && u8[1] === 0xCF);
+  if (!bin) {
+    let txt = new TextDecoder('utf-8').decode(u8); if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(u8);
+    if (/<(!doctype|html|table|tr|style|body)\b/i.test(txt.slice(0, 4000))) {
+      const doc = new DOMParser().parseFromString(txt, 'text/html');
+      return [...doc.querySelectorAll('tr')].map(tr => [...tr.children].map(td => {const c = td.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith(' ')); return c.textContent.replace(/\s+/g, ' ').trim()}));
+    }
+  }
+  const wb = XLSX.read(u8, {type: 'array'}); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, raw: false, defval: ''});
+}
+const escolhe = (a, b) => {a = String(a || '').trim(); b = String(b || '').trim(); return movel(dg(a)) ? a : movel(dg(b)) ? b : (a || b)};
+const chavePolo = t => String(t || '').toUpperCase().replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim().replace(/\s*RS$/, '');
+function poloDoRelatorio(L) {
+  for (const r of L) for (let i = 0; i < r.length - 1; i++) if (/^POLO:?$/i.test(String(r[i]).trim())) {
+    const v = chavePolo(r[i + 1]); if (!v) continue; const p = S.polos.find(x => chavePolo(x.nome_relatorio) === v); return p ? p.id : '?' + v;
+  }
+  return '';
+}
+function anoRefDoRelatorio(L) {for (const r of L) for (const c of r) {const m = String(c).match(/ANO REF\.?:\s*(\d{4}|\*)/i); if (m) return m[1]} return ''}
+function parseRelatorio(L) {
+  const R = L.filter(r => RAX.test(String(r[1] || '').trim()));
+  if (!R.length) throw new Error('Não achei alunos neste arquivo. É o relatório do sistema?');
+  const modelo = R.find(r => r.some(c => /R\$/.test(String(c)))), iv = modelo ? modelo.findIndex(c => /R\$/.test(String(c))) : -1;
+  if (iv < 3) return {tipo: 'adim', total: R.length, ras: [...new Set(R.map(r => String(r[1]).trim()))]};
+  const num = v => parseFloat(v.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+  const alunos = R.map(r => {
+    const par = String(r[iv - 1] || '').match(/\d{1,2}\/\d{4}/g) || [], val = String(r[iv] || '').match(/R\$\s*[\d.]+,\d{2}/g) || [], ven = String(r[iv + 1] || '').match(/\d{2}\/\d{2}\/\d{4}/g) || [];
+    const parcelas = [];
+    for (let i = 0; i < Math.max(par.length, val.length); i++) {
+      const venc = ven[i] ? ven[i].split('/').reverse().join('-') : '';
+      const ref = par[i] ? par[i].replace(/^0/, '') : (venc ? (+venc.slice(5, 7)) + '/' + venc.slice(0, 4) : '');   // 2 parcelas no mesmo mês: usa o mês do vencimento
+      if (ref) parcelas.push({ref, valor: val[i] ? num(val[i]) : 0, venc});
+    }
+    return {ra: String(r[1]).trim(), nome: String(r[2]).trim(), situacao: String(r[3]).trim(), curso: String(r[5]).trim(), tel: escolhe(r[7], r[6]), email: String(r[8] || '').trim(), parcelas};
+  });
+  const sit = {}; alunos.forEach(a => sit[a.situacao] = (sit[a.situacao] || 0) + 1);
+  return {tipo: 'inad', total: alunos.length, alunos, sit, poloRel: poloDoRelatorio(L), anoRef: anoRefDoRelatorio(L)};
+}
+
+/* ============ IMPORTAÇÃO ============ */
+$('imp').onclick = () => {$('file').value = ''; S.pend = null; $('iPolo').hidden = true; $('iPol').value = ''; $('iPol').disabled = false; $('iGo').disabled = true;
+  $('iInfo').textContent = 'Escolha o arquivo. O site reconhece sozinho se é de inadimplentes ou de adimplentes.'; $('dimp').showModal()};
+$('iX').onclick = () => $('dimp').close();
+function atualizarGo() {const p = S.pend; $('iGo').disabled = !p || (p.tipo === 'inad' && !$('iPol').value)}
+function sugerePolo(alunos) {   // proteção contra importar no polo errado
+  const m = {}; S.al.forEach(a => {m[a.ra] = a.polo_id}); const c = {}; let n = 0;
+  alunos.forEach(x => {const p = m[x.ra]; if (p) {c[p] = (c[p] || 0) + 1; n++}});
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top && top[1] / n >= 0.7 ? {polo: top[0], qtd: top[1], de: n} : null;
+}
+function avisoPolo() {
+  const p = S.pend, pol = $('iPol').value, av = $('iAviso'); if (!p || p.tipo !== 'inad' || !pol) {av.hidden = true; return}
+  let t = '', forte = false;
+  if (p.sug && !p.auto && p.sug.polo !== pol) {t = `ATENÇÃO: ${p.sug.qtd} de ${p.sug.de} alunos deste relatório já estão no polo ${nomePolo(p.sug.polo)}, mas você escolheu ${nomePolo(pol)}. Os alunos novos entrariam no polo errado.`; forte = true}
+  else if (p.sug && !p.auto) t = `Pelo conteúdo, este relatório é do polo ${nomePolo(p.sug.polo)}.`;
+  if (!t) {av.hidden = true; return} av.textContent = t; av.hidden = false; av.style.color = forte ? 'var(--s0t)' : ''; av.style.borderColor = forte ? 'var(--s0t)' : '';
+}
+$('iPol').onchange = () => {avisoPolo(); atualizarGo()};
+$('file').onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return; $('iInfo').textContent = 'Lendo arquivo…';
+  const rd = new FileReader();
+  rd.onload = () => {try {
+    const p = parseRelatorio(lerLinhas(rd.result)); S.pend = p; $('iPolo').hidden = p.tipo !== 'inad';
+    $('iInfo').innerHTML = p.tipo === 'inad'
+      ? `Relatório de <b>INADIMPLENTES</b>: <b>${p.total}</b> alunos (${Object.entries(p.sit).map(([k, v]) => esc(k) + ': ' + v).join(' · ')}). Confira o polo. Só entram alunos novos e atualizam-se valores; <b>nenhum status muda</b>.`
+      : `Relatório de <b>ADIMPLENTES</b>: <b>${p.total}</b> alunos. Quem estiver na base em cobrança e aparecer aqui será marcado como <b>Quitado</b>.`;
+    if (p.tipo === 'inad') {
+      $('iPol').disabled = false; p.sug = sugerePolo(p.alunos);
+      if (p.poloRel && p.poloRel[0] !== '?') {$('iPol').value = p.poloRel; $('iPol').disabled = true; p.auto = true; $('iInfo').innerHTML += ` <br>Polo lido do próprio relatório: <b>${esc(nomePolo(p.poloRel))}</b>.`}
+      else {if (p.poloRel) $('iInfo').innerHTML += ` <br><b>Atenção:</b> o relatório é do polo “${esc(p.poloRel.slice(1))}”, que não está cadastrado nesta conta.`; if (p.sug) $('iPol').value = p.sug.polo}
+      if (/^\d{4}$/.test(p.anoRef || '')) $('iInfo').innerHTML += ` <br><b>Atenção:</b> este relatório é só do <b>ano de referência ${p.anoRef}</b>. Ele atualiza apenas as parcelas de ${p.anoRef}; as de outros anos ficam como estão.`;
+      avisoPolo();
+    }
+    atualizarGo();
+  } catch (x) {S.pend = null; $('iInfo').textContent = 'Erro: ' + x.message; $('iGo').disabled = true}};
+  rd.readAsArrayBuffer(f);
+};
+$('iGo').onclick = async () => {
+  const p = S.pend; if (!p) return;
+  $('iGo').disabled = true; $('iInfo').textContent = 'Importando… pode levar alguns segundos.';
+  let r;
+  if (p.tipo === 'inad') {
+    const pol = $('iPol').value;
+    if (p.sug && !p.auto && p.sug.polo !== pol && !confirm(`ATENÇÃO: ${p.sug.qtd} de ${p.sug.de} alunos deste relatório já estão no polo ${nomePolo(p.sug.polo)}, mas você escolheu ${nomePolo(pol)}.\n\nImportar mesmo assim?`)) {$('iGo').disabled = false; return}
+    r = await sb.rpc('importar_inadimplentes', {p_polo: pol, p_alunos: p.alunos, p_polo_do_relatorio: !!p.auto, p_ano_ref: p.anoRef || ''});
+    if (!r.error) toast(`${r.data.novos} novos · ${r.data.atualizados} atualizados` + (r.data.quitados_no_relatorio ? ` · ${r.data.quitados_no_relatorio} quitado(s) ainda no relatório` : ''));
+  } else {
+    r = await sb.rpc('importar_adimplentes', {p_conta: S.conta, p_ras: p.ras});
+    if (!r.error) toast(`${r.data.quitados} alunos marcados como quitados (${r.data.na_base} do relatório estavam na base)`);
+  }
+  if (r.error) {$('iGo').disabled = false; $('iInfo').textContent = 'Erro: ' + r.error.message; return}
+  $('dimp').close(); await carregarImports(); carregar();
+};
+
+/* ============ EXPORTAR ============ */
+$('exp').onclick = () => {
+  const rows = filtrado().filter(VIS[S.vis]).map(a => ({RA: a.ra, Nome: a.nome, Situação: a.situacao, Curso: a.curso_codigo, Tipo: a.tipo, Polo: a.polo || '', Telefone: a.telefone, 'E-mail': a.email,
+    Parcelas: a.parcelas, Qtd: a.qtd, 'Valor em aberto': Number(a.valor), 'Vencimento mais antigo': fd(a.venc_min), 'Dias de atraso': dias(a) == null ? '' : dias(a), Status: a.status, 'Retorno em': a.retorno_em ? fd(a.retorno_em) : '',
+    'Contato feito': a.contato ? 'Sim' : 'Não', 'Boleto enviado': a.boleto ? 'Sim' : 'Não', 'Boleto enviado em': a.boleto_em ? fdh(a.boleto_em) : '', 'Boleto enviado por': a.boleto_por, Observações: a.obs}));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Financeiro'); XLSX.writeFile(wb, 'financeiro_' + hoje() + '.xlsx');
+};
+
+/* ============ MENSAGEM ============ */
+function cfgForm() {return {nome: $('mN').value.trim(), modelo: $('mT').value}}
+function previa() {$('mP').textContent = msg(S.al.find(emCob) || {nome: 'MARIA DA SILVA', curso_codigo: 'ADMINISTRAÇÃO', parcelas: '6/2026 | 7/2026', valor: 1200, qtd: 2}, cfgForm())}
+function abrirMsg() {$('mN').value = meuNome(); $('mD').value = pref('destino') || 'web'; $('mT').value = pref('modelo_fin') || MODELO_PADRAO; previa(); $('dmsg').showModal()}
+$('msgb').onclick = abrirMsg; $('mN').oninput = $('mT').oninput = previa;
+$('mX').onclick = () => $('dmsg').close(); $('mR').onclick = () => {$('mT').value = MODELO_PADRAO; previa()};
+$('mS').onclick = async () => {
+  const c = cfgForm(); if (!c.nome) {toast('Informe seu nome.'); return}
+  const p = {nome: c.nome, modelo_fin: c.modelo, destino: $('mD').value};
+  const {error} = await sb.rpc('salvar_prefs', {p_conta: S.conta, p}); if (error) {erro(error); return}
+  S.me.prefs = Object.assign({}, S.me.prefs, p); $('user').textContent = meuNome(); $('dmsg').close(); render(); toast('Mensagem salva');
+};
+
+/* ============ ATUALIZAÇÃO AUTOMÁTICA ============ */
+['pointerdown','keydown'].forEach(ev => document.addEventListener(ev, () => {S.ult = Date.now()}, true));
+function auto() {
+  if (document.hidden || !S.me || S.sv > 0 || Date.now() - S.ult < 8000) return;
+  if ([...document.querySelectorAll('dialog')].some(d => d.open)) return;
+  carregar(true); carregarComp();
+}
+setInterval(auto, 60000);
+document.addEventListener('visibilitychange', () => {if (!document.hidden) auto()});
+</script>
+</body>
+</html>

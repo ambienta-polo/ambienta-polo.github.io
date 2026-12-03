@@ -1,0 +1,5 @@
+*.xlsx
+*.csv
+saida/
+dados_*.sql
+migrar.py
