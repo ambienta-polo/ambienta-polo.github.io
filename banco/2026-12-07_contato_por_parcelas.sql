@@ -98,3 +98,8 @@ end $$;
 
 revoke execute on function parcelas_atuais(uuid) from public, anon;
 grant execute on function parcelas_atuais(uuid) to authenticated;
+
+-- Ajuste aplicado depois: contato feito no mesmo dia ou antes do boleto usa a foto do boleto (mais fiel que as parcelas de hoje).
+update financeiro set contato_parcelas = boleto_parcelas
+where contato and boleto and boleto_parcelas <> '' and contato_em is not null and contato_em <= (boleto_em at time zone 'America/Sao_Paulo')::date
+  and contato_parcelas <> boleto_parcelas;
