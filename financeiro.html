@@ -110,8 +110,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="fpol"><option value="">Todos os polos</option></select>
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
     <select id="fmod" title="Módulo das parcelas"><option value="">Todos os módulos</option></select>
-    <select id="fjan" title="Parcelas dos últimos X meses, contando o mês atual como o primeiro"><option value="">Todo o período</option><option value="1">Só o mês atual</option><option value="2">Últimos 2 meses</option><option value="3">Últimos 3 meses</option><option value="4">Últimos 4 meses</option><option value="5">Últimos 5 meses</option><option value="6">Últimos 6 meses</option><option value="9">Últimos 9 meses</option><option value="12">Últimos 12 meses</option></select>
-    <select id="fqtd" title="Quantidade de parcelas em aberto"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
+    <select id="fqtd" title="Quantidade de parcelas em aberto (com um módulo escolhido, conta só as parcelas daquele módulo)"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
     <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option></select>
     <select id="frel" title="Comparação com o último relatório importado do polo (só aviso, não muda o status)"><option value="">Último relatório: todos</option><option value="fora">Não veio no último relatório</option><option value="ainda">Quitado, mas ainda no relatório</option></select>
     <select id="so"><option value="atraso">Maior atraso</option><option value="valor">Maior valor</option><option value="retorno">Retorno mais próximo</option><option value="nome">Nome (A–Z)</option></select>
@@ -312,13 +311,12 @@ function noMod(a, k) {
   const r = parcs(a).filter(p => modDe(p) === k); return {qtd: r.length, valor: null, refs: r};
 }
 const valorVisto = a => {const k = $('fmod').value; if (!k) return Number(a.valor); const v = noMod(a, k).valor; return v == null ? Number(a.valor) : v};
-const janMeses = n => {const s = new Set(), t = new Date(); for (let i = 0; i < n; i++) {const d = new Date(t.getFullYear(), t.getMonth() - i, 1); s.add((d.getMonth() + 1) + '/' + d.getFullYear())} return s};
 function filtrado() {
   const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, qt = $('fqtd').value, bol = $('fbol').value;
-  const jn = +$('fjan').value, J = jn ? janMeses(jn) : null, mod = $('fmod').value;
+  const mod = $('fmod').value;
   return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
-    && (!J || parcs(a).some(p => J.has(p))) && (!mod || parcs(a).some(p => modDe(p) === mod))
-    && (!qt || (qt === '7+' ? a.qtd >= 7 : a.qtd === +qt)) && (!bol || (bol === '1' ? a.boleto : !a.boleto))
+    && (!mod || parcs(a).some(p => modDe(p) === mod))
+    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? a.boleto : !a.boleto))
     && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
 }
 function montarMeses() {
@@ -367,7 +365,7 @@ async function salvar(a, campos) {
 }
 const achar = tr => S.al.find(a => a.aluno_id === tr.dataset.id);
 $('vis').onclick = e => {const b = e.target.closest('button'); if (b) {S.vis = b.dataset.v; S.lim = 100; render()}};
-['q','fsit','fpol','ftip','fmod','fjan','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
+['q','fsit','fpol','ftip','fmod','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
 $('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp(); carregarParcelas()};
 $('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), {[k]: e.target.checked})};
 document.addEventListener('click', e => {const c = e.target.closest('[data-copy]'); if (c) {e.preventDefault(); e.stopPropagation(); copiar(c.dataset.copy, 'RA ' + c.dataset.copy + ' copiado')}}, true);
