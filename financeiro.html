@@ -111,7 +111,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
     <select id="fmod" title="Módulo das parcelas"><option value="">Todos os módulos</option></select>
     <select id="fqtd" title="Quantidade de parcelas em aberto (com um módulo escolhido, conta só as parcelas daquele módulo)"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
-    <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option></select>
+    <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option><option value="nova">Tem parcela nova (ainda não cobrada)</option><option value="falta">Falta cobrar (sem boleto ou com parcela nova)</option></select>
     <select id="frel" title="Comparação com o último relatório importado do polo (só aviso, não muda o status)"><option value="">Último relatório: todos</option><option value="fora">Não veio no último relatório</option><option value="ainda">Quitado, mas ainda no relatório</option></select>
     <select id="so"><option value="atraso">Maior atraso</option><option value="valor">Maior valor</option><option value="retorno">Retorno mais próximo</option><option value="nome">Nome (A–Z)</option></select>
     <button class="btn" id="semb" style="background:#2e8b57;border-color:#2e8b57">🏆 Semana de cobrança</button>
@@ -266,13 +266,18 @@ const saud = () => {const h = new Date().getHours(); return h < 12 ? 'Bom dia' :
 const dg = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
 const movel = d => /^\d{2}9\d{8}$/.test(d.replace(/^55(?=\d{10,11}$)/, ''));
 const parcs = a => String(a.parcelas || '').split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean);
-function listaParc(a) {const p = parcs(a); if (!p.length) return 'mensalidades em aberto'; if (p.length > 6) return p.slice(0, 5).join(', ') + ' e mais ' + (p.length - 5); return p.length === 1 ? p[0] : p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1]}
+/* Parcelas que apareceram depois do último "Boleto enviado" (ainda não cobradas). */
+const novas = a => {if (!a.boleto || !a.boleto_parcelas) return []; const o = new Set(String(a.boleto_parcelas).split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean)); return parcs(a).filter(p => !o.has(p))};
+const valorDe = (a, refs) => {const L = S.px && S.px.get(a.aluno_id); if (!L) return null; const r = new Set(refs); return L.filter(p => r.has(p.ref)).reduce((s, p) => s + p.valor, 0)};
+/* Na mensagem: se o boleto já foi enviado e entrou parcela nova, cobra só as novas. */
+const cobrar = a => {const nv = novas(a); if (!nv.length) return {refs: parcs(a), valor: Number(a.valor), qtd: a.qtd}; const v = valorDe(a, nv); return {refs: nv, valor: v == null ? Number(a.valor) : v, qtd: nv.length}};
+function listaParc(a) {const p = a.aluno_id ? cobrar(a).refs : parcs(a); if (!p.length) return 'mensalidades em aberto'; if (p.length > 6) return p.slice(0, 5).join(', ') + ' e mais ' + (p.length - 5); return p.length === 1 ? p[0] : p.slice(0, -1).join(', ') + ' e ' + p[p.length - 1]}
 function msg(a, c) {
   c = c || {nome: meuNome(), modelo: pref('modelo_fin')};
   const n = tit(a.nome), p = n.split(' ')[0] || n;
   return (c.modelo || MODELO_PADRAO).split('{nome_completo}').join(n).split('{nome}').join(p).split('{curso}').join(tit(a.curso_codigo))
-    .split('{tutor}').join(c.nome || '[seu nome]').split('{parcelas}').join(listaParc(a)).split('{valor}').join(brl(a.valor))
-    .split('{qtd}').join(String(a.qtd)).split('{saudacao}').join(saud());
+    .split('{tutor}').join(c.nome || '[seu nome]').split('{parcelas}').join(listaParc(a)).split('{valor}').join(brl(a.aluno_id ? cobrar(a).valor : a.valor))
+    .split('{qtd}').join(String(a.aluno_id ? cobrar(a).qtd : a.qtd)).split('{saudacao}').join(saud());
 }
 const tg = () => pref('destino') === 'app' ? '' : ' target="whatsapp"';
 function wa(t, a) {let d = dg(t); if (!d || !movel(d)) return ''; if (d.length <= 11) d = '55' + d;
@@ -316,7 +321,7 @@ function filtrado() {
   const mod = $('fmod').value;
   return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
     && (!mod || parcs(a).some(p => modDe(p) === mod))
-    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? a.boleto : !a.boleto))
+    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? a.boleto : bol === '0' ? !a.boleto : (nv => bol === 'nova' ? nv.length > 0 : !a.boleto || nv.length > 0)(novas(a).filter(p => !mod || modDe(p) === mod))))
     && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
 }
 function montarMeses() {
@@ -341,7 +346,7 @@ function render() {
   let L = B.filter(VIS[S.vis]); const so = $('so').value, nmc = (x, y) => String(x.nome).localeCompare(String(y.nome));
   L = L.slice().sort(so === 'valor' ? (x, y) => valorVisto(y) - valorVisto(x) || nmc(x, y) : so === 'nome' ? nmc : so === 'retorno' ? (x, y) => String(x.retorno_em || '9999').localeCompare(String(y.retorno_em || '9999')) || nmc(x, y)
     : (x, y) => (dias(y) ?? -1) - (dias(x) ?? -1) || nmc(x, y));
-  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, mudou = a.boleto && a.boleto_parcelas && a.boleto_parcelas !== a.parcelas;
+  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, nv = novas(a);
     return `<tr data-id="${a.aluno_id}">
     <td><a class="nm" data-ficha>${esc(a.nome)}</a><small>RA <span class="ra" data-copy="${esc(a.ra)}" title="Clique para copiar o RA">${esc(a.ra)}</span> · ${esc(a.tipo)} · ${esc(a.polo || '')}${a.situacao && a.situacao !== 'Ativo' ? ' · ' + esc(a.situacao) : ''}</small></td>
     <td>${w ? `<a href="${esc(w)}"${tg()}>${esc(a.telefone)}</a>` : (a.telefone ? `<span title="Sem WhatsApp (fixo)">${esc(a.telefone)}</span>` : '—')}<small>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ''}</small></td>
@@ -351,7 +356,7 @@ function render() {
     <td><span class="badge ${SB[a.status] || 's0'}">${esc(a.status)}</span>${foraRel(a) ? '<small title="Não apareceu no último relatório de inadimplentes deste polo. Pode ter pago: confira.">não veio no último relatório</small>' : ''}${aindaRel(a) ? '<small style="color:var(--s0t)" title="Marcado como quitado, mas apareceu no relatório importado depois. Confira.">ainda no relatório</small>' : ''}</td>
     <td>${ret ? fd(ret) + (emCob(a) && ret <= hoje() ? ` <span class="badge s0">${ret < hoje() ? 'atrasado' : 'hoje'}</span>` : '') : '—'}</td>
     <td class="c"><input type="checkbox" data-k="contato" ${a.contato ? 'checked' : ''}>${a.contato_em ? `<small>${fd(a.contato_em)}${a.contato_por ? ' · ' + esc(a.contato_por) : ''}</small>` : ''}</td>
-    <td class="c"><input type="checkbox" data-k="boleto" ${a.boleto ? 'checked' : ''}>${a.boleto && a.boleto_em ? `<small>${fdh(a.boleto_em)}${a.boleto_por ? ' · ' + esc(a.boleto_por) : ''}</small>` : ''}${mudou ? '<small><span class="badge s3" title="Há parcelas diferentes das de quando o boleto foi enviado">parcelas mudaram</span></small>' : ''}</td>
+    <td class="c"><input type="checkbox" data-k="boleto" ${a.boleto ? 'checked' : ''}>${a.boleto && a.boleto_em ? `<small>${fdh(a.boleto_em)}${a.boleto_por ? ' · ' + esc(a.boleto_por) : ''}</small>` : ''}${nv.length ? `<small><span class="badge s3" title="Parcela(s) que entraram depois do boleto enviado. Para cobrar: desmarque e marque de novo o boleto.">nova: ${esc(nv.join(', '))}</span></small>` : ''}</td>
     <td><button class="btn sec" data-ficha>Ficha${a.obs ? ' •' : ''}</button></td></tr>`}).join('');
   const e = $('empty'); e.hidden = L.length > 0;
   if (!L.length) e.textContent = S.al.length ? 'Nenhum aluno nesta visão com os filtros escolhidos.' : 'Nenhum aluno ainda. Use “Importar relatório” para começar.';
@@ -574,7 +579,7 @@ $('exp').onclick = () => {
   const rows = filtrado().filter(VIS[S.vis]).map(a => ({RA: a.ra, Nome: a.nome, Situação: a.situacao, Curso: a.curso_codigo, Tipo: a.tipo, Polo: a.polo || '', Telefone: a.telefone, 'E-mail': a.email,
     ...(mod ? (z => ({Módulo: mod, 'Parcelas do módulo': z.refs.join(' | '), 'Valor do módulo': z.valor == null ? '' : z.valor}))(noMod(a, mod)) : {}),
     Parcelas: a.parcelas, Qtd: a.qtd, 'Valor em aberto': Number(a.valor), 'Vencimento mais antigo': fd(a.venc_min), 'Dias de atraso': dias(a) == null ? '' : dias(a), Status: a.status, 'Retorno em': a.retorno_em ? fd(a.retorno_em) : '',
-    'Contato feito': a.contato ? 'Sim' : 'Não', 'Boleto enviado': a.boleto ? 'Sim' : 'Não', 'Boleto enviado em': a.boleto_em ? fdh(a.boleto_em) : '', 'Boleto enviado por': a.boleto_por, Observações: a.obs}));
+    'Contato feito': a.contato ? 'Sim' : 'Não', 'Boleto enviado': a.boleto ? 'Sim' : 'Não', 'Boleto enviado em': a.boleto_em ? fdh(a.boleto_em) : '', 'Boleto enviado por': a.boleto_por, 'Parcelas novas (não cobradas)': novas(a).join(' | '), Observações: a.obs}));
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Financeiro'); XLSX.writeFile(wb, 'financeiro_' + (mod ? 'modulo_' + mod.replace('/', '_') + '_' : '') + hoje() + '.xlsx');
 };
 
