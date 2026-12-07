@@ -110,6 +110,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="fpol"><option value="">Todos os polos</option></select>
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
     <select id="fmes" title="Mês da parcela em aberto"><option value="">Todos os meses</option></select>
+    <select id="fmod" title="Módulo das parcelas: 51 = fev a abr · 52 = mai a jul · 53 = ago a out · 54 = nov, dez e jan do ano seguinte"><option value="">Todos os módulos</option></select>
     <select id="fjan" title="Parcelas dos últimos X meses, contando o mês atual como o primeiro"><option value="">Todo o período</option><option value="1">Só o mês atual</option><option value="2">Últimos 2 meses</option><option value="3">Últimos 3 meses</option><option value="4">Últimos 4 meses</option><option value="5">Últimos 5 meses</option><option value="6">Últimos 6 meses</option><option value="9">Últimos 9 meses</option><option value="12">Últimos 12 meses</option></select>
     <select id="fqtd" title="Quantidade de parcelas em aberto"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
     <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option></select>
@@ -241,7 +242,7 @@ $('sair').onclick = async () => {await sb.auth.signOut(); location.replace('./')
   $('fpol').innerHTML = '<option value="">Todos os polos</option>' + S.polos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
   $('iPol').innerHTML = '<option value="">Escolha o polo…</option>' + S.polos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
   tela('tApp'); render();
-  await Promise.all([carregar(), carregarComp(), carregarImports(), carregarSemana()]);
+  await Promise.all([carregar(), carregarComp(), carregarImports(), carregarSemana(), carregarParcelas()]);
   if (!pref('nome')) abrirMsg();
 })();
 
@@ -294,12 +295,30 @@ async function carregarImports() {
   const {data} = await sb.from('importacoes').select('polo_id,ano_ref,em').eq('tipo', 'inadimplentes').order('em', {ascending: false}).limit(50);
   S.imports = {}; (data || []).forEach(i => {if (i.polo_id && !S.imports[i.polo_id]) S.imports[i.polo_id] = i});
 }
+/* Módulos: 51 = fev, mar, abr · 52 = mai, jun, jul · 53 = ago, set, out · 54 = nov, dez + jan do ano seguinte.
+   Janeiro/2027 é do módulo 54 de 2026. */
+const modDe = p => {const [m, y] = String(p).split('/').map(Number); if (!m || !y) return ''; if (m === 1) return '54/' + (y - 1); if (m >= 11) return '54/' + y; return (m <= 4 ? 51 : m <= 7 ? 52 : 53) + '/' + y};
+const nomeMod = k => {const [n, y] = k.split('/'); const r = {51: `fev, mar e abr/${y}`, 52: `mai, jun e jul/${y}`, 53: `ago, set e out/${y}`, 54: `nov e dez/${y} + jan/${+y + 1}`}[n]; return `Módulo ${n} de ${y} (${r})`};
+async function carregarParcelas() {
+  try {
+    const P = await lerTudo(() => sb.from('parcelas').select('id,aluno_id,referencia,valor').order('id'));
+    const m = new Map(); P.forEach(p => {const r = String(p.referencia).trim().replace(/^0/, ''); if (!m.has(p.aluno_id)) m.set(p.aluno_id, []); m.get(p.aluno_id).push({ref: r, valor: Number(p.valor) || 0})});
+    S.px = m; render();
+  } catch (e) {S.px = null}
+}
+/* Parcelas do aluno que caem no módulo escolhido (com valor, quando já carregou). */
+function noMod(a, k) {
+  const L = S.px && S.px.get(a.aluno_id);
+  if (L) {const x = L.filter(p => modDe(p.ref) === k); return {qtd: x.length, valor: x.reduce((s, p) => s + p.valor, 0), refs: x.map(p => p.ref)}}
+  const r = parcs(a).filter(p => modDe(p) === k); return {qtd: r.length, valor: null, refs: r};
+}
+const valorVisto = a => {const k = $('fmod').value; if (!k) return Number(a.valor); const v = noMod(a, k).valor; return v == null ? Number(a.valor) : v};
 const janMeses = n => {const s = new Set(), t = new Date(); for (let i = 0; i < n; i++) {const d = new Date(t.getFullYear(), t.getMonth() - i, 1); s.add((d.getMonth() + 1) + '/' + d.getFullYear())} return s};
 function filtrado() {
   const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, mes = $('fmes').value, qt = $('fqtd').value, bol = $('fbol').value;
-  const jn = +$('fjan').value, J = jn ? janMeses(jn) : null;
+  const jn = +$('fjan').value, J = jn ? janMeses(jn) : null, mod = $('fmod').value;
   return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
-    && (!mes || parcs(a).includes(mes)) && (!J || parcs(a).some(p => J.has(p)))
+    && (!mes || parcs(a).includes(mes)) && (!J || parcs(a).some(p => J.has(p))) && (!mod || parcs(a).some(p => modDe(p) === mod))
     && (!qt || (qt === '7+' ? a.qtd >= 7 : a.qtd === +qt)) && (!bol || (bol === '1' ? a.boleto : !a.boleto))
     && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
 }
@@ -307,6 +326,10 @@ function montarMeses() {
   const s = new Set(); S.al.forEach(a => parcs(a).forEach(p => {if (/^\d{1,2}\/\d{4}$/.test(p)) s.add(p)}));
   const v = $('fmes').value, o = [...s].sort((x, y) => {const [a, b] = x.split('/'), [c, d] = y.split('/'); return (b - d) || (a - c)});
   $('fmes').innerHTML = '<option value="">Todos os meses</option>' + o.map(m => `<option>${m}</option>`).join(''); $('fmes').value = v;
+  const ms = new Set(); s.forEach(p => {const k = modDe(p); if (k) ms.add(k)});
+  const vm = $('fmod').value, om = [...ms].sort((x, y) => {const [a, b] = x.split('/'), [c, d] = y.split('/'); return (d - b) || (c - a)});   // mais recente primeiro
+  if (vm && !ms.has(vm)) om.unshift(vm);
+  $('fmod').innerHTML = '<option value="">Todos os módulos</option>' + om.map(k => `<option value="${k}">${esc(nomeMod(k))}</option>`).join(''); $('fmod').value = vm;
 }
 const semanaAtual = () => {if (S.semana) return S.semana; const t = hoje0(), seg = new Date(t); seg.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const dom = new Date(seg); dom.setDate(seg.getDate() + 6); return {de: iso(seg), ate: iso(dom)}};
 const diaC = c => fdLocal(c.enviado_em);
@@ -316,17 +339,19 @@ function render() {
   montarMeses();
   const B = filtrado(), cont = k => B.filter(VIS[k]).length, cob = B.filter(emCob), cs = compSemana();
   $('vis').innerHTML = VN.map(([k, t]) => `<button class="${k === S.vis ? 'on' : ''}" data-v="${k}">${t} (${cont(k)})</button>`).join('');
-  $('kpis').innerHTML = [['n','Alunos em cobrança',cob.length],['r','Valor em aberto',brl(cob.reduce((s, a) => s + Number(a.valor), 0))],['o','Chamar hoje',cont('hoje')],
+  const mod = $('fmod').value;
+  $('kpis').innerHTML = [['n','Alunos em cobrança',cob.length],['r',mod ? 'Valor em aberto no módulo ' + mod : 'Valor em aberto',brl(cob.reduce((s, a) => s + valorVisto(a), 0))],['o','Chamar hoje',cont('hoje')],
     ['g','Comprovantes na semana',`${cs.length} · ${brl(cs.reduce((s, c) => s + Number(c.valor), 0))}`],['n','Promessas',cont('promessa')],['g','Quitados',cont('quitado')]]
     .map(([c, n, v]) => `<div class="kpi ${c}"><b>${v}</b><span>${n}</span></div>`).join('');
   let L = B.filter(VIS[S.vis]); const so = $('so').value, nmc = (x, y) => String(x.nome).localeCompare(String(y.nome));
-  L = L.slice().sort(so === 'valor' ? (x, y) => y.valor - x.valor || nmc(x, y) : so === 'nome' ? nmc : so === 'retorno' ? (x, y) => String(x.retorno_em || '9999').localeCompare(String(y.retorno_em || '9999')) || nmc(x, y)
+  L = L.slice().sort(so === 'valor' ? (x, y) => valorVisto(y) - valorVisto(x) || nmc(x, y) : so === 'nome' ? nmc : so === 'retorno' ? (x, y) => String(x.retorno_em || '9999').localeCompare(String(y.retorno_em || '9999')) || nmc(x, y)
     : (x, y) => (dias(y) ?? -1) - (dias(x) ?? -1) || nmc(x, y));
   $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, mudou = a.boleto && a.boleto_parcelas && a.boleto_parcelas !== a.parcelas;
     return `<tr data-id="${a.aluno_id}">
     <td><a class="nm" data-ficha>${esc(a.nome)}</a><small>RA <span class="ra" data-copy="${esc(a.ra)}" title="Clique para copiar o RA">${esc(a.ra)}</span> · ${esc(a.tipo)} · ${esc(a.polo || '')}${a.situacao && a.situacao !== 'Ativo' ? ' · ' + esc(a.situacao) : ''}</small></td>
     <td>${w ? `<a href="${esc(w)}"${tg()}>${esc(a.telefone)}</a>` : (a.telefone ? `<span title="Sem WhatsApp (fixo)">${esc(a.telefone)}</span>` : '—')}<small>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ''}</small></td>
-    <td><b>${brl(a.valor)}</b><small>${a.qtd} parcela(s)</small></td>
+    <td>${mod ? (z => `<b>${z.valor == null ? z.qtd + ' parcela(s)' : brl(z.valor)}</b><small title="Parcelas deste módulo">${esc(z.refs.join(', '))} · módulo ${esc(mod)}</small><small>Total: ${brl(a.valor)} · ${a.qtd} parcela(s)</small>`)(noMod(a, mod))
+      : `<b>${brl(a.valor)}</b><small>${a.qtd} parcela(s)</small>`}</td>
     <td class="c">${d == null ? '—' : `<span class="badge ${hc(d)}">${d} dias</span>`}</td>
     <td><span class="badge ${SB[a.status] || 's0'}">${esc(a.status)}</span>${foraRel(a) ? '<small title="Não apareceu no último relatório de inadimplentes deste polo. Pode ter pago: confira.">não veio no último relatório</small>' : ''}${aindaRel(a) ? '<small style="color:var(--s0t)" title="Marcado como quitado, mas apareceu no relatório importado depois. Confira.">ainda no relatório</small>' : ''}</td>
     <td>${ret ? fd(ret) + (emCob(a) && ret <= hoje() ? ` <span class="badge s0">${ret < hoje() ? 'atrasado' : 'hoje'}</span>` : '') : '—'}</td>
@@ -345,8 +370,8 @@ async function salvar(a, campos) {
 }
 const achar = tr => S.al.find(a => a.aluno_id === tr.dataset.id);
 $('vis').onclick = e => {const b = e.target.closest('button'); if (b) {S.vis = b.dataset.v; S.lim = 100; render()}};
-['q','fsit','fpol','ftip','fmes','fjan','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
-$('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp()};
+['q','fsit','fpol','ftip','fmes','fmod','fjan','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
+$('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp(); carregarParcelas()};
 $('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), {[k]: e.target.checked})};
 document.addEventListener('click', e => {const c = e.target.closest('[data-copy]'); if (c) {e.preventDefault(); e.stopPropagation(); copiar(c.dataset.copy, 'RA ' + c.dataset.copy + ' copiado')}}, true);
 $('tb').onclick = e => {if (e.target.closest('[data-ficha]')) abrirFicha(achar(e.target.closest('tr')))};
@@ -550,10 +575,12 @@ $('iGo').onclick = async () => {
 
 /* ============ EXPORTAR ============ */
 $('exp').onclick = () => {
+  const mod = $('fmod').value;
   const rows = filtrado().filter(VIS[S.vis]).map(a => ({RA: a.ra, Nome: a.nome, Situação: a.situacao, Curso: a.curso_codigo, Tipo: a.tipo, Polo: a.polo || '', Telefone: a.telefone, 'E-mail': a.email,
+    ...(mod ? (z => ({Módulo: mod, 'Parcelas do módulo': z.refs.join(' | '), 'Valor do módulo': z.valor == null ? '' : z.valor}))(noMod(a, mod)) : {}),
     Parcelas: a.parcelas, Qtd: a.qtd, 'Valor em aberto': Number(a.valor), 'Vencimento mais antigo': fd(a.venc_min), 'Dias de atraso': dias(a) == null ? '' : dias(a), Status: a.status, 'Retorno em': a.retorno_em ? fd(a.retorno_em) : '',
     'Contato feito': a.contato ? 'Sim' : 'Não', 'Boleto enviado': a.boleto ? 'Sim' : 'Não', 'Boleto enviado em': a.boleto_em ? fdh(a.boleto_em) : '', 'Boleto enviado por': a.boleto_por, Observações: a.obs}));
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Financeiro'); XLSX.writeFile(wb, 'financeiro_' + hoje() + '.xlsx');
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Financeiro'); XLSX.writeFile(wb, 'financeiro_' + (mod ? 'modulo_' + mod.replace('/', '_') + '_' : '') + hoje() + '.xlsx');
 };
 
 /* ============ MENSAGEM ============ */
@@ -574,7 +601,7 @@ $('mS').onclick = async () => {
 function auto() {
   if (document.hidden || !S.me || S.sv > 0 || Date.now() - S.ult < 8000) return;
   if ([...document.querySelectorAll('dialog')].some(d => d.open)) return;
-  carregar(true); carregarComp();
+  carregar(true); carregarComp(); carregarParcelas();
 }
 setInterval(auto, 60000);
 document.addEventListener('visibilitychange', () => {if (!document.hidden) auto()});
