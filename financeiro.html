@@ -111,6 +111,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
     <select id="fmod" title="Módulo das parcelas"><option value="">Todos os módulos</option></select>
     <select id="fqtd" title="Quantidade de parcelas em aberto (com um módulo escolhido, conta só as parcelas daquele módulo)"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
+    <select id="fcon" title="Contato feito (parcela nova depois do contato conta como falta)"><option value="">Contato: todos</option><option value="1">Contato feito</option><option value="0">Falta contato</option></select>
     <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option><option value="nova">Tem parcela nova (ainda não cobrada)</option><option value="falta">Falta cobrar (sem boleto ou com parcela nova)</option></select>
     <select id="frel" title="Comparação com o último relatório importado do polo (só aviso, não muda o status)"><option value="">Último relatório: todos</option><option value="fora">Não veio no último relatório</option><option value="ainda">Quitado, mas ainda no relatório</option></select>
     <select id="so"><option value="atraso">Maior atraso</option><option value="valor">Maior valor</option><option value="retorno">Retorno mais próximo</option><option value="nome">Nome (A–Z)</option></select>
@@ -136,7 +137,7 @@ main{max-width:1320px}table{min-width:1080px}
     <div class="wrap" id="fP" style="margin-bottom:6px"></div>
     <label class="l">Status</label><select id="fSt"><option>Em aberto</option><option>Promessa</option><option>Quitado</option></select>
     <label class="l">Combinado: chamar de novo em</label><input type="date" id="fR">
-    <div class="chk"><input type="checkbox" id="fC"><label for="fC">Contato realizado</label><input type="date" id="fD"></div>
+    <div class="chk"><input type="checkbox" id="fC"><label for="fC">Contato realizado</label><small id="fCi" style="color:var(--mut)"></small><input type="date" id="fD"></div>
     <div class="chk"><input type="checkbox" id="fB"><label for="fB">Boleto enviado</label><small id="fBi" style="margin-left:auto;color:var(--mut)"></small></div>
     <label class="l">Observações fixas (ex.: só atende à tarde)</label><textarea id="fO" style="min-height:60px"></textarea>
     <div class="sec2">Histórico (contatos, boletos, comprovantes)</div>
@@ -267,7 +268,13 @@ const dg = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
 const movel = d => /^\d{2}9\d{8}$/.test(d.replace(/^55(?=\d{10,11}$)/, ''));
 const parcs = a => String(a.parcelas || '').split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean);
 /* Parcelas que apareceram depois do último "Boleto enviado" (ainda não cobradas). */
-const novas = a => {if (!a.boleto || !a.boleto_parcelas) return []; const o = new Set(String(a.boleto_parcelas).split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean)); return parcs(a).filter(p => !o.has(p))};
+const novasDe = (a, lista, ativo) => {if (!ativo) return []; const o = new Set(String(lista || '').split(' | ').map(p => p.trim().replace(/^0/, '')).filter(Boolean)); return parcs(a).filter(p => !o.has(p))};
+const novas = a => novasDe(a, a.boleto_parcelas, a.boleto);          // depois do boleto enviado
+const novasC = a => novasDe(a, a.contato_parcelas, a.contato);       // depois do contato feito
+const escopo = l => {const m = $('fmod').value; return m ? l.filter(p => modDe(p) === m) : l};   // com módulo escolhido, só as dele
+/* Contato/boleto só contam como feitos se não entrou parcela nova depois (no módulo escolhido, se houver). */
+const contatoOk = a => !!a.contato && !escopo(novasC(a)).length;
+const boletoOk = a => !!a.boleto && !escopo(novas(a)).length;
 const valorDe = (a, refs) => {const L = S.px && S.px.get(a.aluno_id); if (!L) return null; const r = new Set(refs); return L.filter(p => r.has(p.ref)).reduce((s, p) => s + p.valor, 0)};
 /* Na mensagem: se o boleto já foi enviado e entrou parcela nova, cobra só as novas. */
 const cobrar = a => {const nv = novas(a); if (!nv.length) return {refs: parcs(a), valor: Number(a.valor), qtd: a.qtd}; const v = valorDe(a, nv); return {refs: nv, valor: v == null ? Number(a.valor) : v, qtd: nv.length}};
@@ -317,11 +324,11 @@ function noMod(a, k) {
 }
 const valorVisto = a => {const k = $('fmod').value; if (!k) return Number(a.valor); const v = noMod(a, k).valor; return v == null ? Number(a.valor) : v};
 function filtrado() {
-  const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, qt = $('fqtd').value, bol = $('fbol').value;
+  const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, qt = $('fqtd').value, bol = $('fbol').value, con = $('fcon').value;
   const mod = $('fmod').value;
   return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
     && (!mod || parcs(a).some(p => modDe(p) === mod))
-    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? a.boleto : bol === '0' ? !a.boleto : (nv => bol === 'nova' ? nv.length > 0 : !a.boleto || nv.length > 0)(novas(a).filter(p => !mod || modDe(p) === mod))))
+    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? boletoOk(a) : bol === '0' ? !a.boleto : bol === 'nova' ? a.boleto && !boletoOk(a) : !boletoOk(a))) && (!con || (con === '1' ? contatoOk(a) : !contatoOk(a)))
     && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
 }
 function montarMeses() {
@@ -346,7 +353,7 @@ function render() {
   let L = B.filter(VIS[S.vis]); const so = $('so').value, nmc = (x, y) => String(x.nome).localeCompare(String(y.nome));
   L = L.slice().sort(so === 'valor' ? (x, y) => valorVisto(y) - valorVisto(x) || nmc(x, y) : so === 'nome' ? nmc : so === 'retorno' ? (x, y) => String(x.retorno_em || '9999').localeCompare(String(y.retorno_em || '9999')) || nmc(x, y)
     : (x, y) => (dias(y) ?? -1) - (dias(x) ?? -1) || nmc(x, y));
-  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, nv = novas(a);
+  $('tb').innerHTML = L.slice(0, S.lim).map(a => {const d = dias(a), w = wa(a.telefone, a), ret = a.retorno_em, nv = escopo(novas(a)), nc = escopo(novasC(a)), cOk = contatoOk(a), bOk = boletoOk(a);
     return `<tr data-id="${a.aluno_id}">
     <td><a class="nm" data-ficha>${esc(a.nome)}</a><small>RA <span class="ra" data-copy="${esc(a.ra)}" title="Clique para copiar o RA">${esc(a.ra)}</span> · ${esc(a.tipo)} · ${esc(a.polo || '')}${a.situacao && a.situacao !== 'Ativo' ? ' · ' + esc(a.situacao) : ''}</small></td>
     <td>${w ? `<a href="${esc(w)}"${tg()}>${esc(a.telefone)}</a>` : (a.telefone ? `<span title="Sem WhatsApp (fixo)">${esc(a.telefone)}</span>` : '—')}<small>${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ''}</small></td>
@@ -355,24 +362,24 @@ function render() {
     <td class="c">${d == null ? '—' : `<span class="badge ${hc(d)}">${d} dias</span>`}</td>
     <td><span class="badge ${SB[a.status] || 's0'}">${esc(a.status)}</span>${foraRel(a) ? '<small title="Não apareceu no último relatório de inadimplentes deste polo. Pode ter pago: confira.">não veio no último relatório</small>' : ''}${aindaRel(a) ? '<small style="color:var(--s0t)" title="Marcado como quitado, mas apareceu no relatório importado depois. Confira.">ainda no relatório</small>' : ''}</td>
     <td>${ret ? fd(ret) + (emCob(a) && ret <= hoje() ? ` <span class="badge s0">${ret < hoje() ? 'atrasado' : 'hoje'}</span>` : '') : '—'}</td>
-    <td class="c"><input type="checkbox" data-k="contato" ${a.contato ? 'checked' : ''}>${a.contato_em ? `<small>${fd(a.contato_em)}${a.contato_por ? ' · ' + esc(a.contato_por) : ''}</small>` : ''}</td>
-    <td class="c"><input type="checkbox" data-k="boleto" ${a.boleto ? 'checked' : ''}>${a.boleto && a.boleto_em ? `<small>${fdh(a.boleto_em)}${a.boleto_por ? ' · ' + esc(a.boleto_por) : ''}</small>` : ''}${nv.length ? `<small><span class="badge s3" title="Parcela(s) que entraram depois do boleto enviado. Para cobrar: desmarque e marque de novo o boleto.">nova: ${esc(nv.join(', '))}</span></small>` : ''}</td>
+    <td class="c"><input type="checkbox" data-k="contato" ${cOk ? 'checked' : ''}>${a.contato && a.contato_em ? `<small>${cOk ? '' : 'último: '}${fd(a.contato_em)}${a.contato_por ? ' · ' + esc(a.contato_por) : ''}</small>` : ''}${nc.length ? `<small><span class="badge s3" title="Parcela(s) que entraram depois do último contato">nova: ${esc(nc.join(', '))}</span></small>` : ''}</td>
+    <td class="c"><input type="checkbox" data-k="boleto" ${bOk ? 'checked' : ''}>${a.boleto && a.boleto_em ? `<small>${bOk ? '' : 'último: '}${fdh(a.boleto_em)}${a.boleto_por ? ' · ' + esc(a.boleto_por) : ''}</small>` : ''}${nv.length ? `<small><span class="badge s3" title="Parcela(s) que entraram depois do último boleto enviado">nova: ${esc(nv.join(', '))}</span></small>` : ''}</td>
     <td><button class="btn sec" data-ficha>Ficha${a.obs ? ' •' : ''}</button></td></tr>`}).join('');
   const e = $('empty'); e.hidden = L.length > 0;
   if (!L.length) e.textContent = S.al.length ? 'Nenhum aluno nesta visão com os filtros escolhidos.' : 'Nenhum aluno ainda. Use “Importar relatório” para começar.';
   $('more').hidden = L.length <= S.lim; $('more').textContent = `Mostrar mais (${L.length - S.lim} restantes)`;
 }
 async function salvar(a, campos) {
-  S.gen++; Object.assign(a, campos); render(); S.sv++;
+  S.gen++; Object.assign(a, campos); if (campos.contato) a.contato_parcelas = a.parcelas; if (campos.boleto) a.boleto_parcelas = a.parcelas; render(); S.sv++;
   const {data, error} = await sb.rpc('salvar_financeiro', {p_aluno: a.aluno_id, p: campos}); S.sv--;
   if (error) {erro(error); carregar(true); return}
   if (data && data[0]) Object.assign(a, data[0]); render(); toast('Alteração salva');
 }
 const achar = tr => S.al.find(a => a.aluno_id === tr.dataset.id);
 $('vis').onclick = e => {const b = e.target.closest('button'); if (b) {S.vis = b.dataset.v; S.lim = 100; render()}};
-['q','fsit','fpol','ftip','fmod','fqtd','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
+['q','fsit','fpol','ftip','fmod','fqtd','fcon','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
 $('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp(); carregarParcelas()};
-$('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), {[k]: e.target.checked})};
+$('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), k === 'contato' && e.target.checked ? {contato: true, contato_em: hoje()} : {[k]: e.target.checked})};
 document.addEventListener('click', e => {const c = e.target.closest('[data-copy]'); if (c) {e.preventDefault(); e.stopPropagation(); copiar(c.dataset.copy, 'RA ' + c.dataset.copy + ' copiado')}}, true);
 $('tb').onclick = e => {if (e.target.closest('[data-ficha]')) abrirFicha(achar(e.target.closest('tr')))};
 
@@ -384,8 +391,8 @@ async function abrirFicha(a) {
   $('fT').innerHTML = wa(a.telefone, a) ? `<a href="${esc(wa(a.telefone, a))}"${tg()}>${esc(a.telefone)}</a>` : (esc(a.telefone) || '—');
   $('fE').textContent = a.email || '—'; $('fV').textContent = `${brl(a.valor)} · ${a.qtd} parcela(s)`;
   $('fU').textContent = a.atualizado_em ? `${fdh(a.atualizado_em)} · ${a.atualizado_por || ''}` : '—';
-  $('fSt').value = a.status; $('fR').value = a.retorno_em || ''; $('fC').checked = a.contato; $('fD').value = a.contato_em || ''; $('fO').value = a.obs || '';
-  $('fB').checked = !!a.boleto; $('fBi').textContent = a.boleto && a.boleto_em ? fdh(a.boleto_em) + (a.boleto_por ? ' · ' + a.boleto_por : '') : '';
+  $('fSt').value = a.status; $('fR').value = a.retorno_em || ''; $('fC').checked = contatoOk(a); $('fD').value = contatoOk(a) ? (a.contato_em || '') : ''; $('fCi').textContent = a.contato && !contatoOk(a) ? 'último: ' + fd(a.contato_em) + ' · nova: ' + escopo(novasC(a)).join(', ') : ''; $('fO').value = a.obs || '';
+  $('fB').checked = boletoOk(a); $('fBi').textContent = a.boleto && a.boleto_em ? (boletoOk(a) ? '' : 'último: ') + fdh(a.boleto_em) + (a.boleto_por ? ' · ' + a.boleto_por : '') + (boletoOk(a) ? '' : ' · nova: ' + escopo(novas(a)).join(', ')) : '';
   $('fQ').hidden = a.status === 'Quitado'; $('fRe').hidden = a.status !== 'Quitado';
   $('cT').value = ''; $('pV').value = a.valor ? Number(a.valor).toFixed(2).replace('.', ',') : ''; $('pD').value = hoje(); $('pE').value = agoraLocal(); $('pO').value = ''; $('pQ').checked = a.status !== 'Quitado';
   const n = S.comp.filter(c => c.aluno_id === a.aluno_id); $('pInfo').textContent = n.length ? `${n.length} comprovante(s) já registrado(s) para este aluno · ${brl(n.reduce((s, c) => s + Number(c.valor), 0))}` : '';
@@ -426,8 +433,8 @@ $('fSave').onclick = () => {
   const a = S.sel, c = $('fC').checked; let d = $('fD').value, st = $('fSt').value; const r = $('fR').value;
   if (c && !d) d = hoje(); if (r && r !== (a.retorno_em || '') && st === 'Em aberto') st = 'Promessa';
   const n = {};
-  if (st !== a.status) n.status = st; if (r !== (a.retorno_em || '')) n.retorno_em = r; if (c !== a.contato) n.contato = c;
-  if ($('fB').checked !== !!a.boleto) n.boleto = $('fB').checked; if (d !== (a.contato_em || '')) n.contato_em = d; if ($('fO').value !== (a.obs || '')) n.obs = $('fO').value;
+  if (st !== a.status) n.status = st; if (r !== (a.retorno_em || '')) n.retorno_em = r; if (c !== contatoOk(a)) n.contato = c;
+  if ($('fB').checked !== boletoOk(a)) n.boleto = $('fB').checked; if (c && d !== (a.contato_em || '')) n.contato_em = d; if ($('fO').value !== (a.obs || '')) n.obs = $('fO').value;
   $('dlg').close(); if (Object.keys(n).length) salvar(a, n);
 };
 
