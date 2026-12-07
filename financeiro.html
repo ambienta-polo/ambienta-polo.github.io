@@ -109,7 +109,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="fsit"><option value="Ativo">Só ativos</option><option value="">Todas as situações</option><option>Cancelado</option><option>Evadido</option><option value="Concluido">Concluído</option></select>
     <select id="fpol"><option value="">Todos os polos</option></select>
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
-    <select id="fmod" title="Módulo das parcelas: 51 = fev a abr · 52 = mai a jul · 53 = ago a out · 54 = nov, dez e jan do ano seguinte"><option value="">Todos os módulos</option></select>
+    <select id="fmod" title="Módulo das parcelas"><option value="">Todos os módulos</option></select>
     <select id="fjan" title="Parcelas dos últimos X meses, contando o mês atual como o primeiro"><option value="">Todo o período</option><option value="1">Só o mês atual</option><option value="2">Últimos 2 meses</option><option value="3">Últimos 3 meses</option><option value="4">Últimos 4 meses</option><option value="5">Últimos 5 meses</option><option value="6">Últimos 6 meses</option><option value="9">Últimos 9 meses</option><option value="12">Últimos 12 meses</option></select>
     <select id="fqtd" title="Quantidade de parcelas em aberto"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
     <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option></select>
@@ -297,7 +297,7 @@ async function carregarImports() {
 /* Módulos: 51 = fev, mar, abr · 52 = mai, jun, jul · 53 = ago, set, out · 54 = nov, dez + jan do ano seguinte.
    Janeiro/2027 é do módulo 54 de 2026. */
 const modDe = p => {const [m, y] = String(p).split('/').map(Number); if (!m || !y) return ''; if (m === 1) return '54/' + (y - 1); if (m >= 11) return '54/' + y; return (m <= 4 ? 51 : m <= 7 ? 52 : 53) + '/' + y};
-const nomeMod = k => {const [n, y] = k.split('/'); const r = {51: `fev, mar e abr/${y}`, 52: `mai, jun e jul/${y}`, 53: `ago, set e out/${y}`, 54: `nov e dez/${y} + jan/${+y + 1}`}[n]; return `Módulo ${n} de ${y} (${r})`};
+const nomeMod = k => 'Módulo ' + k;
 async function carregarParcelas() {
   try {
     const P = await lerTudo(() => sb.from('parcelas').select('id,aluno_id,referencia,valor').order('id'));
