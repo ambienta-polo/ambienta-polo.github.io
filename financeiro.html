@@ -110,6 +110,7 @@ main{max-width:1320px}table{min-width:1080px}
     <select id="fpol"><option value="">Todos os polos</option></select>
     <select id="ftip"><option value="">Todos os tipos de curso</option><option>Graduação</option><option>Pós-graduação</option><option>Técnico</option><option>Profissionalizante</option><option>ESPRE</option><option>Outros</option></select>
     <select id="fmod" title="Módulo das parcelas"><option value="">Todos os módulos</option></select>
+    <select id="fmes" title="Mostra quem tem parcela deste mês em aberto. Junto com “Só 1 parcela”: quem deve só a parcela deste mês."><option value="">Todos os meses</option></select>
     <select id="fqtd" title="Quantidade de parcelas em aberto (com um módulo escolhido, conta só as parcelas daquele módulo)"><option value="">Qualquer qtd. de parcelas</option><option value="1">Só 1 parcela</option><option value="2">Só 2 parcelas</option><option value="3">Só 3 parcelas</option><option value="4">Só 4 parcelas</option><option value="5">Só 5 parcelas</option><option value="6">Só 6 parcelas</option><option value="7+">7 parcelas ou mais</option></select>
     <select id="fcon" title="Contato feito (parcela nova depois do contato conta como falta)"><option value="">Contato: todos</option><option value="1">Contato feito</option><option value="0">Falta contato</option></select>
     <select id="fbol" title="Boleto enviado"><option value="">Boleto: todos</option><option value="1">Boleto enviado</option><option value="0">Boleto não enviado</option><option value="nova">Tem parcela nova (ainda não cobrada)</option><option value="falta">Falta cobrar (sem boleto ou com parcela nova)</option></select>
@@ -325,10 +326,10 @@ function noMod(a, k) {
 const valorVisto = a => {const k = $('fmod').value; if (!k) return Number(a.valor); const v = noMod(a, k).valor; return v == null ? Number(a.valor) : v};
 function filtrado() {
   const rel = $('frel').value, q = norm($('q').value), sit = $('fsit').value, pol = $('fpol').value, tip = $('ftip').value, qt = $('fqtd').value, bol = $('fbol').value, con = $('fcon').value;
-  const mod = $('fmod').value;
+  const mod = $('fmod').value, mes = $('fmes').value;   // com mês escolhido, a qtd. conta TODAS as parcelas (pedido da equipe)
   return S.al.filter(a => (!sit || a.situacao === sit) && (!pol || a.polo_id === pol) && (!tip || a.tipo === tip)
-    && (!mod || parcs(a).some(p => modDe(p) === mod))
-    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? boletoOk(a) : bol === '0' ? !a.boleto : bol === 'nova' ? a.boleto && !boletoOk(a) : !boletoOk(a))) && (!con || (con === '1' ? contatoOk(a) : !contatoOk(a)))
+    && (!mod || parcs(a).some(p => modDe(p) === mod)) && (!mes || parcs(a).includes(mes))
+    && (!qt || (n => qt === '7+' ? n >= 7 : n === +qt)(mod && !mes ? parcs(a).filter(p => modDe(p) === mod).length : a.qtd)) && (!bol || (bol === '1' ? boletoOk(a) : bol === '0' ? !a.boleto : bol === 'nova' ? a.boleto && !boletoOk(a) : !boletoOk(a))) && (!con || (con === '1' ? contatoOk(a) : !contatoOk(a)))
     && (!rel || (rel === 'fora' ? foraRel(a) : aindaRel(a))) && (!q || norm([a.nome, a.ra, a.curso_codigo, a.telefone, a.email].join(' ')).includes(q)));
 }
 function montarMeses() {
@@ -337,6 +338,9 @@ function montarMeses() {
   const vm = $('fmod').value, om = [...ms].sort((x, y) => {const [a, b] = x.split('/'), [c, d] = y.split('/'); return (d - b) || (c - a)});   // mais recente primeiro
   if (vm && !ms.has(vm)) om.unshift(vm);
   $('fmod').innerHTML = '<option value="">Todos os módulos</option>' + om.map(k => `<option value="${k}">${esc(nomeMod(k))}</option>`).join(''); $('fmod').value = vm;
+  const t = new Date(), atual = (t.getMonth() + 1) + '/' + t.getFullYear(), vs = $('fmes').value;
+  const lm = [...s].filter(p => p !== atual).sort((x, y) => {const [a, b] = x.split('/'), [c, d] = y.split('/'); return (d - b) || (c - a)});
+  $('fmes').innerHTML = '<option value="">Todos os meses</option>' + `<option value="${atual}">Mês atual (${atual})</option>` + lm.map(p => `<option value="${p}">${esc(p)}</option>`).join(''); $('fmes').value = vs;
 }
 const semanaAtual = () => {if (S.semana) return S.semana; const t = hoje0(), seg = new Date(t); seg.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const dom = new Date(seg); dom.setDate(seg.getDate() + 6); return {de: iso(seg), ate: iso(dom)}};
 const diaC = c => fdLocal(c.enviado_em);
@@ -377,7 +381,7 @@ async function salvar(a, campos) {
 }
 const achar = tr => S.al.find(a => a.aluno_id === tr.dataset.id);
 $('vis').onclick = e => {const b = e.target.closest('button'); if (b) {S.vis = b.dataset.v; S.lim = 100; render()}};
-['q','fsit','fpol','ftip','fmod','fqtd','fcon','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
+['q','fsit','fpol','ftip','fmod','fmes','fqtd','fcon','fbol','frel','so'].forEach(i => $(i).oninput = () => {S.lim = 100; render()});
 $('more').onclick = () => {S.lim += 200; render()}; $('ref').onclick = () => {carregar(); carregarComp(); carregarParcelas()};
 $('tb').onchange = e => {const tr = e.target.closest('tr'), k = e.target.dataset.k; if (tr && (k === 'contato' || k === 'boleto')) salvar(achar(tr), k === 'contato' && e.target.checked ? {contato: true, contato_em: hoje()} : {[k]: e.target.checked})};
 document.addEventListener('click', e => {const c = e.target.closest('[data-copy]'); if (c) {e.preventDefault(); e.stopPropagation(); copiar(c.dataset.copy, 'RA ' + c.dataset.copy + ' copiado')}}, true);
