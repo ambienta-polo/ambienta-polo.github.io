@@ -1,0 +1,23 @@
+# Mantém o banco do Ambienta-Polo (Supabase) ativo no recesso.
+# Roda sozinho todo dia e faz uma consulta pequena no banco.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "0 12 * * *"   # todo dia às 9h (horário de Brasília)
+  workflow_dispatch:        # botão "Run workflow" para testar na hora
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta pequena no banco
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://qqeapxsvpmpwuvmkobxo.supabase.co/rest/v1/historico?select=em&limit=1" \
+            -H "apikey: sb_publishable_7tHh2CEeG2ZQCd4pBzN_zg_MXOK3ifi")
+          echo "Resposta do Supabase: $code"
+          if [ "$code" != "200" ]; then
+            echo "O banco não respondeu certo. Pode estar pausado."
+            exit 1
+          fi
